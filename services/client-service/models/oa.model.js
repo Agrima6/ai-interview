@@ -201,6 +201,10 @@ const attemptSchema = new Schema({
     // Automatic marking of written / coding answers: how many times it was tried and when, so a failure is retried a few times, not forever.
     aiMarkTries: { type: Number, default: 0 },
     aiMarkTriedAt: { type: Date, default: null },
+    // Set when the organizer let the student take the test again: this earlier sitting is kept for the record but no longer
+    // counts, and `originalStudentId` says whose it was (its `studentId` is moved aside so the student can start a fresh attempt).
+    supersededAt: { type: Date, default: null },
+    originalStudentId: { type: Schema.Types.ObjectId, default: null },
 }, { timestamps: true })
 
 attemptSchema.index({ assessmentId: 1, studentId: 1 }, { unique: true })
