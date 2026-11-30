@@ -223,7 +223,8 @@ export const updateAssessment = async (accountId, id, patch = {}) => {
         const p = patch.aiPart || {}
         const driveId = cleanText(p.aiInterviewDriveId, 64).replace(/[^a-zA-Z0-9_-]/g, "") || null
         if (p.enabled && !driveId) throw new ApiError(400, "VALIDATION_ERROR", "Choose the AI interview first.", { aiInterviewDriveId: "Choose the AI interview." })
-        assessment.aiPart = { enabled: Boolean(p.enabled), aiInterviewDriveId: p.enabled ? driveId : (driveId || assessment.aiPart?.aiInterviewDriveId || null), roundNumber: Math.max(1, Math.min(20, Number(p.roundNumber) || 1)), when: p.when === "AFTER_REVIEW" ? "AFTER_REVIEW" : "AFTER_SUBMIT" }
+        // `clear`: the organizer chose "no AI interview" (or removed it), so the old choice must not come back; without it, turning the part off remembers the choice.
+        assessment.aiPart = { enabled: Boolean(p.enabled), aiInterviewDriveId: p.enabled ? driveId : p.clear === true ? null : (driveId || assessment.aiPart?.aiInterviewDriveId || null), roundNumber: Math.max(1, Math.min(20, Number(p.roundNumber) || 1)), when: p.when === "AFTER_REVIEW" ? "AFTER_REVIEW" : "AFTER_SUBMIT" }
     }
 
     const structural = patch.sections !== undefined || patch.settings !== undefined || patch.proctoring !== undefined || patch.schedule !== undefined
