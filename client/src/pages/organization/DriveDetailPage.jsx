@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, Plus, CheckCircle2, ShieldAlert, Sparkles, Eye, FileSpreadsheet, AlertCircle, Link2, Copy, Check, ExternalLink, Upload, Pencil, PartyPopper, XCircle, CheckSquare, Square, Mail, CalendarClock } from 'lucide-react'
+import { ArrowLeft, Plus, CheckCircle2, ShieldAlert, Sparkles, Eye, FileSpreadsheet, AlertCircle, Link2, Copy, Check, ExternalLink, Upload, Pencil, PartyPopper, XCircle, CheckSquare, Square, Mail, CalendarClock, ListChecks } from 'lucide-react'
 import OrganizationLayout from '../../components/organization/OrganizationLayout'
 import CandidateDetailModal from '../../components/organization/CandidateDetailModal'
 import CreateDriveModal from '../../components/organization/CreateDriveModal'
 import CreateRoundModal from '../../components/organization/CreateRoundModal'
 import CandidateImportModal from '../../components/organization/CandidateImportModal'
 import SendRoundCommunicationModal from '../../components/organization/SendRoundCommunicationModal'
-import { Card, Button, Badge, SearchInput, StatCard, Skeleton, useToast } from '../../components/ui'
+import { Card, Button, Badge, SearchInput, StatCard, Skeleton, Modal, useToast } from '../../components/ui'
 import { getInterviewDriveById, updateDriveStatus, updateRoundStatus, updateCandidateStatus, addCandidatesToDrive } from '../../api/organization/organizationApi'
 import { buildPublicApplyUrl } from '../../utils/publicAppUrl'
 import { formatEnumLabel } from '../../utils/formatEnumLabel'
@@ -23,6 +23,7 @@ function DriveDetailPage() {
   const [error, setError] = useState('')
   const [activeRoundTab, setActiveRoundTab] = useState('1')
   const [createRoundModalOpen, setCreateRoundModalOpen] = useState(false)
+  const [questionsOpen, setQuestionsOpen] = useState(false)
   const [editingRound, setEditingRound] = useState(null)
   const [candidateImportOpen, setCandidateImportOpen] = useState(false)
   const [candidateImporting, setCandidateImporting] = useState(false)
@@ -260,6 +261,9 @@ function DriveDetailPage() {
         <div className="interview-actions flex items-center gap-2 flex-wrap">
           <Button variant="secondary" size="sm" onClick={() => navigate(`${basePath}/drives`)}>
             <ArrowLeft size={14} /> Back to Drives
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setQuestionsOpen(true)}>
+            <ListChecks size={14} /> View questions
           </Button>
           <Button variant="secondary" size="sm" onClick={handleExportExcel}>
             <FileSpreadsheet size={14} /> Download Excel Report
@@ -634,6 +638,34 @@ function DriveDetailPage() {
         roundNumber={currentRound?.roundNumber}
         onSent={handleCommunicationSent}
       />
+    
+      <Modal open={questionsOpen} onClose={() => setQuestionsOpen(false)} title={`Round ${currentRound?.roundNumber || activeRoundNumber} questions`} size="lg">
+        {(() => {
+          const list = currentRound?.questions?.length ? currentRound.questions : (currentRound?.customQuestions?.length ? currentRound.customQuestions : (drive.questions?.length ? drive.questions : drive.customQuestions || []))
+          const mode = currentRound?.questionMode || drive.questionMode
+          const bank = currentRound?.questionBankTitle || drive.questionBankTitle
+          return (
+            <div className="space-y-3">
+              <p className="text-sm text-text-secondary">
+                {mode === 'CUSTOM' ? 'Questions written for this interview.' : bank ? `Questions come from the question set "${bank}".` : 'The interviewer builds its questions from the role and focus details.'}
+                {' '}The AI may add follow-ups and word things naturally in the conversation.
+              </p>
+              {list.length ? (
+                <ol className="space-y-2">
+                  {list.map((q, i) => (
+                    <li key={q.id || i} className="rounded-lg border border-line p-3">
+                      <p className="text-sm font-semibold text-ink"><span className="text-text-secondary mr-1.5">{i + 1}.</span>{q.text}</p>
+                      <p className="mt-1 text-xs text-text-secondary">{[q.topic, q.timeLimit ? `${Math.round(q.timeLimit / 60 * 10) / 10} min` : null, Number.isFinite(q.followUps) ? `${q.followUps} follow-up${q.followUps === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-text-secondary">No fixed question list is stored for this round. Open a candidate's report to see the questions that were actually asked.</p>
+              )}
+            </div>
+          )
+        })()}
+      </Modal>
     </OrganizationLayout>
   )
 }
