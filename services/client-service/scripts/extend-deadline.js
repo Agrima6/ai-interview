@@ -3,6 +3,7 @@
  *
  *   node scripts/extend-deadline.js --org nifco --until "2026-11-28 12:00"            # list what would change (Indian time)
  *   node scripts/extend-deadline.js --org nifco --until "2026-11-28 12:00" --apply    # do it
+ *   node scripts/extend-deadline.js --org nifco --hours 24 --apply                     # open for 24 hours from now
  *
  * Changes: the closing time of every live online test round (schedule.endAt) and the "apply by" of every AI interview drive
  * and its rounds, when they close before the new time. Students who already started a test keep their own time.
@@ -16,9 +17,10 @@ import { closingInstant } from "../utils/deadline.js"
 
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : undefined }
 const term = arg("org"); const untilText = arg("until"); const apply = process.argv.includes("--apply")
+const hours = Number(arg("hours"))
 const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(String(untilText || ""))
-if (!term || !match) { console.log('Usage: node scripts/extend-deadline.js --org <part of the organization name> --until "YYYY-MM-DD HH:MM" [--apply]   (Indian time)'); process.exit(1) }
-const until = new Date(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:00.000+05:30`)
+if (!term || (!match && !(hours > 0 && hours <= 168))) { console.log('Usage: node scripts/extend-deadline.js --org <part of the organization name> (--until "YYYY-MM-DD HH:MM" | --hours 24) [--apply]   (Indian time)'); process.exit(1) }
+const until = match ? new Date(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:00.000+05:30`) : new Date(Date.now() + hours * 3600 * 1000)
 if (until.getTime() <= Date.now()) { console.log("That time has already passed."); process.exit(1) }
 const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
 const when = (d) => (d ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(new Date(d)) : "-")
