@@ -7,13 +7,14 @@ import crypto from "crypto"
 export function createInternalApiClient({ serviceName }) {
     const client = axios.create({ timeout: 5000 })
 
-    async function request(method, url, { apiKey, requestId, correlationId, data, params } = {}) {
+    async function request(method, url, { apiKey, requestId, correlationId, data, params, timeout } = {}) {
         try {
             const res = await client.request({
                 method,
                 url,
                 data,
                 params,
+                ...(timeout ? { timeout } : {}),
                 headers: {
                     "X-Service-Name": serviceName,
                     "X-Service-API-Key": apiKey,
