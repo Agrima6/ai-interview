@@ -438,8 +438,8 @@ function CreateDriveModal({ open, onClose, onCreateDrive, editDrive = null, pref
       return
     }
     const singleExperience = singleStudent.exp.trim().match(/^\d+(?:\.\d+)?/)?.[0]
-    if (singleStudent.exp && (!/^\d+(?:\.\d+)?(?:\s*(?:years?|yrs?))?$/.test(singleStudent.exp.trim()) || !singleExperience || Number(singleExperience) <= 0 || Number(singleExperience) > 70)) {
-      setSingleStudentError('Experience must be greater than 0 and no more than 70 years.')
+    if (singleStudent.exp && (!/^\d+(?:\.\d+)?(?:\s*(?:years?|yrs?))?$/.test(singleStudent.exp.trim()) || !singleExperience || Number(singleExperience) < 0 || Number(singleExperience) > 70)) {
+      setSingleStudentError('Experience must be between 0 and 70 years.')
       return
     }
     if (importedCandidates.some((student) => student.email.toLowerCase() === email)) {

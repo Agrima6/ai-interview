@@ -113,8 +113,8 @@ const normalizeCandidate = (candidate, index = 0) => {
     if (!phoneCheck.ok) throw new ApiError(400, "INVALID_PHONE", `${label}: ${phoneCheck.message}`, { phone: phoneCheck.message })
     const phone = phoneCheck.value
     const experienceNumber = exp.match(/^\d+(?:\.\d+)?/)?.[0]
-    if (exp && (!/^\d+(?:\.\d+)?(?:\s*(?:years?|yrs?))?$/.test(exp) || !experienceNumber || Number(experienceNumber) <= 0 || Number(experienceNumber) > 70)) {
-        throw new ApiError(400, "INVALID_EXPERIENCE", `Candidate ${index + 1} experience must be greater than 0 and no more than 70 years.`)
+    if (exp && (!/^\d+(?:\.\d+)?(?:\s*(?:years?|yrs?))?$/.test(exp) || !experienceNumber || Number(experienceNumber) < 0 || Number(experienceNumber) > 70)) {
+        throw new ApiError(400, "INVALID_EXPERIENCE", `Candidate ${index + 1} experience must be between 0 and 70 years.`)
     }
     const entry = { id: candidate.id || `candidate-${crypto.randomBytes(8).toString("hex")}`, name, email, phone, exp, status: candidate.status || "INVITED", aiScore: Number(candidate.aiScore) || 0, malpracticeFlags: Number(candidate.malpracticeFlags) || 0 }
     // Student fields (college exam drives). Trimmed and length-capped; omitted when empty so hiring rosters are unchanged.

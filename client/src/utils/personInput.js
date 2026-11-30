@@ -34,5 +34,5 @@ export const validateExperience = (raw) => {
   if (!text) return null
   if (!/^\d+(\.\d+)?(\s*(years?|yrs?))?$/i.test(text)) return 'Enter experience in years, e.g. 3 or 2.5.'
   const years = Number(text.match(/^\d+(?:\.\d+)?/)[0])
-  return years > 0 && years <= 70 ? null : 'Experience must be greater than 0 and no more than 70 years.'
+  return years >= 0 && years <= 70 ? null : 'Experience must be between 0 and 70 years.'
 }
