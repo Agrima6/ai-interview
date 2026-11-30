@@ -18,17 +18,24 @@ import { PhoneField, TextField } from './oaFields'
 import { FILTERS, LIMITS, emailError, lengthError, nameError, normalizePhone, phoneError } from './oaRules'
 
 const TEMPLATE = 'name,email,phone,rollNumber,branch,batch\nAsha Verma,asha@example.com,9876543210,CS21001,CSE,2026\nRahul Mehta,rahul@example.com,,CS21002,CSE,2026\n'
-const KNOWN = ['name', 'email', 'phone', 'rollnumber']
+// Column names people really use, matched ignoring case, spaces, "_" and "-" ("Full Name", "E-mail", "Mobile No" ...).
+const HEADERS = {
+    name: ['name', 'fullname', 'studentname', 'candidatename', 'applicantname'],
+    email: ['email', 'emailaddress', 'emailid', 'mail', 'mailid', 'studentemail', 'candidateemail'],
+    phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'mobileno', 'phoneno', 'contact', 'contactnumber'],
+    rollnumber: ['rollnumber', 'rollno', 'roll', 'enrollmentnumber', 'enrollmentno', 'registrationnumber', 'regno'],
+}
+const KNOWN = Object.values(HEADERS).flat()
 
-// Reads a name/email list. Extra columns (branch, batch, college...) ride along as details the admin can see later.
+// Reads a name/email list. Extra columns (branch, batch, college, experience...) ride along as details the admin can see later.
 const parseStudents = (text) => {
     const { rows } = parseCsv(text)
     if (rows.length < 2) return []
     const header = rows[0].map((h) => h.trim())
     const key = (h) => h.replace(/[\s_-]+/g, '').toLowerCase()
-    const index = (name) => header.findIndex((h) => key(h) === name)
+    const index = (field) => header.findIndex((h) => HEADERS[field].includes(key(h)))
     const [n, e, p, r] = ['name', 'email', 'phone', 'rollnumber'].map(index)
-    return rows.slice(1).map((cells) => ({
+    return rows.slice(1).filter((cells) => cells.some((c) => String(c || '').trim())).map((cells) => ({
         name: cells[n] || '', email: cells[e] || '', phone: p >= 0 ? cells[p] || '' : '', rollNumber: r >= 0 ? cells[r] || '' : '',
         details: Object.fromEntries(header.map((h, i) => [h, cells[i]]).filter(([h, v]) => v && !KNOWN.includes(key(h)))),
     }))
