@@ -10,6 +10,9 @@ export const communicationServiceClient = {
     send: (payload, ctx) =>
         client.post(`${process.env.COMMUNICATION_SERVICE_URL}/internal/v1/communications`, payload, {
             apiKey: process.env.COMMUNICATION_SERVICE_API_KEY,
+            // The mail is sent while this call waits (provider + database), so it gets longer than the 5s used for lookups; a call that
+            // gives up early leaves us not knowing whether the mail went out.
+            timeout: 25000,
             ...ctxHeaders(ctx),
         }),
     // Per-candidate "invite sent / opened" status for a drive's candidate
