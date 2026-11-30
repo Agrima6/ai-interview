@@ -109,6 +109,16 @@ test("turning the AI part on needs an AI interview, and it is off by default", o
     assert.equal(ok.data.aiPart.aiInterviewDriveId, state.ai)
 })
 
+test("choosing 'no AI interview' clears the choice, while turning the part off without that remembers it", opts, async () => {
+    const off = await call("PATCH", `/oa/assessments/${state.a}`, { token: state.admin, body: { aiPart: { enabled: false, aiInterviewDriveId: null } } })
+    assert.equal(off.data.aiPart.enabled, false)
+    assert.equal(off.data.aiPart.aiInterviewDriveId, state.ai)       // remembered
+    const cleared = await call("PATCH", `/oa/assessments/${state.a}`, { token: state.admin, body: { aiPart: { enabled: false, aiInterviewDriveId: null, clear: true } } })
+    assert.equal(cleared.data.aiPart.aiInterviewDriveId, null)        // really gone
+    const back = await call("PATCH", `/oa/assessments/${state.a}`, { token: state.admin, body: { aiPart: { enabled: true, aiInterviewDriveId: state.ai, roundNumber: 1 } } })
+    assert.equal(back.data.aiPart.enabled, true)                      // later tests need it on
+})
+
 test("whoever submits the test is added to the AI interview once; someone removed for cheating is not", opts, async () => {
     const a = await sit("submit")
     assert.ok(await waitFor(() => onAi(a)), "the candidate was never added to the AI interview")

@@ -28,8 +28,9 @@ export default function AiPartCard({ assessment: a, drive, disabled = false, sho
     // Remembered locally until an AI interview is chosen, so picking "when" first is not lost.
     const [picked, setPicked] = useState(part.when || 'AFTER_SUBMIT')
     const when = part.aiInterviewDriveId ? (part.when || 'AFTER_SUBMIT') : picked
-    const remove = () => { setOpen(false); setParams((p) => { const n = new URLSearchParams(p); n.delete('ai'); return n }, { replace: true }); if (part.enabled) save.mutate({ enabled: false, aiInterviewDriveId: part.aiInterviewDriveId, roundNumber: part.roundNumber || 1, when }) }
-    const choose = (id) => save.mutate({ enabled: Boolean(id), aiInterviewDriveId: id || null, roundNumber: 1, when })
+    const remove = () => { setOpen(false); setParams((p) => { const n = new URLSearchParams(p); n.delete('ai'); return n }, { replace: true }); if (part.enabled || part.aiInterviewDriveId) save.mutate({ enabled: false, aiInterviewDriveId: null, clear: true, roundNumber: part.roundNumber || 1, when }) }
+    // Picking "Choose another..." (no id) clears the choice and keeps the chooser open, so the organizer can set up a new AI interview.
+    const choose = (id) => { if (!id) setOpen(true); save.mutate({ enabled: Boolean(id), aiInterviewDriveId: id || null, clear: !id, roundNumber: 1, when }) }
     const setWhen = (next) => { setPicked(next); if (next !== when && part.aiInterviewDriveId) save.mutate({ enabled: part.enabled, aiInterviewDriveId: part.aiInterviewDriveId, roundNumber: part.roundNumber || 1, when: next }) }
 
     if (!open) {
