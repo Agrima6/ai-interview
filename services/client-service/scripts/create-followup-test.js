@@ -25,7 +25,7 @@ const day = arg("date") || ist.format(new Date())
 const toInstant = (text) => { const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})$/.exec(String(text || "").trim()); return m ? new Date(`${m[1]}T${m[2].padStart(2, "0")}:${m[3]}:00.000+05:30`) : null }
 const startAt = toInstant(arg("from")); const endAt = toInstant(arg("until"))
 if (!term || !startAt || !endAt || endAt <= startAt || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    console.log('Usage: node scripts/create-followup-test.js --org <part of the organization name> [--date YYYY-MM-DD] --from "YYYY-MM-DD HH:MM" --until "YYYY-MM-DD HH:MM" [--test <part of title>] [--minutes N] [--apply] [--no-email] [--extend-ai]  (Indian time)')
+    console.log('Usage: node scripts/create-followup-test.js --org <part of the organization name> [--date YYYY-MM-DD] --from "YYYY-MM-DD HH:MM" --until "YYYY-MM-DD HH:MM" [--id <test id> | --test <part of title>] [--minutes N] [--apply] [--no-email] [--extend-ai]  (Indian time)')
     process.exit(1)
 }
 const when = (d) => (d ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(new Date(d)) : "-")
@@ -42,11 +42,12 @@ const attempts = await OaAttempt.find({ accountId: { $in: accounts.map((a) => a.
 const byTest = new Map()
 for (const a of attempts) byTest.set(String(a.assessmentId), [...(byTest.get(String(a.assessmentId)) || []), a])
 let tests = await OaAssessment.find({ _id: { $in: [...byTest.keys()] }, followUpOf: null, kind: "TEST" }).lean()
+if (arg("id")) tests = tests.filter((x) => String(x._id) === arg("id"))
 if (arg("test")) { const t = new RegExp(String(arg("test")).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); tests = tests.filter((x) => t.test(x.title)) }
 if (!tests.length) { console.log(`Nobody finished an online test of "${term}" on ${day}.`); await mongoose.disconnect(); process.exit(0) }
 if (tests.length > 1) {
-    console.log(`More than one test was finished on ${day}. Run again with --test "<part of the title>":`)
-    for (const t of tests) console.log(`  - ${t.title} (${byTest.get(String(t._id)).length} finished)`)
+    console.log(`More than one test was finished on ${day}. Run again once per test, adding --id <id>:`)
+    for (const t of tests) console.log(`  - ${t.title} | ${byTest.get(String(t._id)).length} finished | --id ${t._id}`)
     await mongoose.disconnect(); process.exit(0)
 }
 const original = tests[0]
