@@ -139,8 +139,8 @@ const oaLines = async ({ start, end }, accountKey, scope) => {
     const inviteFields = "accountId assessmentId name email emailNormalized phone createdAt approval invite"
     // Students created in the period, and students whose invitation went out in it (the billing event).
     const [created, invited] = await Promise.all([
-        OaStudent.find({ ...accountFilter, createdAt: range }).select(inviteFields).lean(),
-        OaStudent.find({ ...accountFilter, $or: [{ "invite.firstSentAt": range }, { "invite.firstSentAt": null, "invite.status": "SENT", "invite.sentAt": range }] }).select(inviteFields).lean(),
+        OaStudent.find({ ...accountFilter, billable: { $ne: false }, createdAt: range }).select(inviteFields).lean(),
+        OaStudent.find({ ...accountFilter, billable: { $ne: false }, $or: [{ "invite.firstSentAt": range }, { "invite.firstSentAt": null, "invite.status": "SENT", "invite.sentAt": range }] }).select(inviteFields).lean(),
     ])
     const finished = []
     const have = new Set(created.map((s) => String(s._id)))
@@ -386,7 +386,7 @@ const trendFor = async (period, dir, docs, product) => {
     if (!product || product === "ONLINE_ASSESSMENT") {
         const { accountKey } = await loadDirectory()
         const range = { $gte: windowStart, $lte: windowEnd }
-        const students = await OaStudent.find({ $or: [{ "invite.firstSentAt": range }, { "invite.firstSentAt": null, "invite.status": "SENT", "invite.sentAt": range }] }).select("accountId emailNormalized email invite").lean()
+        const students = await OaStudent.find({ billable: { $ne: false }, $or: [{ "invite.firstSentAt": range }, { "invite.firstSentAt": null, "invite.status": "SENT", "invite.sentAt": range }] }).select("accountId emailNormalized email invite").lean()
         for (const st of students) { const key = accountKey.get(String(st.accountId)); const at = st.invite?.firstSentAt || st.invite?.sentAt; if (key && at) add(monthOf(at), key, "ONLINE_ASSESSMENT", st.emailNormalized || String(st.email || "").toLowerCase(), 1) }
     }
     return months.map((month) => {
