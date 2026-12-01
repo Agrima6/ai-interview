@@ -472,12 +472,52 @@ const attemptStatusOf = (attempt) => (attempt ? attempt.status : "NOT_STARTED")
 const isRankable = (a) => Boolean(a) && ((["SUBMITTED", "AUTO_SUBMITTED"].includes(a.status) && a.adminDecision !== "DISQUALIFIED") || (a.status === "TERMINATED" && a.adminDecision === "CLEARED"))
 const durationSec = (a) => (a.submittedAt ? Math.max(0, Math.round((new Date(a.submittedAt) - new Date(a.startedAt)) / 1000)) : null)
 
+// What candidates earned in the follow-up test(s) of this one: the video question(s) they still owed, by email.
+const followUpMarks = async (assessment) => {
+    const followUps = await OaAssessment.find({ followUpOf: assessment._id, status: { $ne: "ARCHIVED" } }).select("questions").lean()
+    const none = { exists: false, byEmail: new Map(), videoIds: [], videoMax: 0 }
+    if (!followUps.length) return none
+    const videoIds = (assessment.questions || []).filter((q) => q.type === "VIDEO").map((q) => q.id)
+    const byEmail = new Map(); let videoMax = 0
+    for (const f of followUps) {
+        const questions = (f.questions || []).filter((q) => q.type === "VIDEO")
+        const max = questions.reduce((sum, q) => sum + q.marks, 0)
+        videoMax += max
+        const [students, attempts] = await Promise.all([OaStudent.find({ assessmentId: f._id }).select("emailNormalized").lean(), OaAttempt.find({ assessmentId: f._id }).select("studentId status grades adminDecision").lean()])
+        const attemptOf = new Map(attempts.map((a) => [String(a.studentId), a]))
+        for (const s of students) {
+            const a = attemptOf.get(String(s._id)); const key = String(s.emailNormalized || "").toLowerCase()
+            const row = byEmail.get(key) || { status: "NOT_STARTED", marks: 0, max: 0, pending: false }
+            row.max += max
+            if (a) {
+                row.status = a.status
+                if (FINISHED.includes(a.status) && a.adminDecision !== "DISQUALIFIED") for (const q of questions) { const g = a.grades?.[q.id]; if (g?.marks === null || g?.marks === undefined) row.pending = true; else row.marks += g.marks }
+            }
+            byEmail.set(key, row)
+        }
+    }
+    return { exists: true, byEmail, videoIds, videoMax }
+}
+
 const buildResultRows = async (assessment) => {
     const [students, attempts] = await Promise.all([
         OaStudent.find({ assessmentId: assessment._id, "approval.status": { $nin: ["PENDING", "REJECTED"] } }).lean(),
-        OaAttempt.find({ assessmentId: assessment._id }).select("-answers -grades -order").lean(),
+        OaAttempt.find({ assessmentId: assessment._id }).select("-answers -order").lean(),
     ])
     const byStudent = new Map(attempts.map((a) => [String(a.studentId), a]))
+    const emailOfStudent = new Map(students.map((s) => [String(s._id), String(s.email || "").trim().toLowerCase()]))
+    const followUp = await followUpMarks(assessment)
+    // With a follow-up (the video question and AI interview owed by some candidates) the video marks are merged into the test's own
+    // score, so score, percent, result and rank all describe the whole thing in one row. `testScore` keeps what the sitting alone earned.
+    const merged = new Map()
+    for (const a of attempts) {
+        const f = followUp.byEmail.get(emailOfStudent.get(String(a.studentId)))
+        if (!f || !FINISHED.includes(a.status)) continue
+        const earlierVideo = followUp.videoIds.reduce((sum, id) => sum + (Number(a.grades?.[id]?.marks) || 0), 0)
+        const score = Math.round(Math.max(0, a.score - earlierVideo + (f.marks || 0)) * 100) / 100
+        const maxScore = a.maxScore + (followUp.videoIds.length ? 0 : f.max)
+        merged.set(String(a._id), { score, maxScore, percent: maxScore ? Math.round((score / maxScore) * 10000) / 100 : 0 })
+    }
     // The AI interview taken with this test: who has done it and how they scored, matched by email, so both results sit in one row.
     const aiByEmail = new Map()
     const aiDriveId = assessment.aiPart?.enabled ? assessment.aiPart.aiInterviewDriveId : assessment.kind === "AI_INTERVIEW" ? assessment.aiInterviewDriveId : null
@@ -492,19 +532,23 @@ const buildResultRows = async (assessment) => {
         const round = (drive?.rounds || []).find((r) => r.roundNumber === roundNumber) || drive?.rounds?.[0]
         for (const c of round?.candidates || []) aiByEmail.set(String(c.email || "").trim().toLowerCase(), { status: c.status, score: c.aiScore > 0 ? c.aiScore : null })
     }
-    const ranks = rankRows(attempts.map((a) => ({ id: String(a._id), percent: a.percent, durationSec: durationSec(a), eligible: isRankable(a) })))
+    const ranks = rankRows(attempts.map((a) => ({ id: String(a._id), percent: merged.get(String(a._id))?.percent ?? a.percent, durationSec: durationSec(a), eligible: isRankable(a) })))
     const pass = assessment.settings?.passPercent ?? 40
     return students.map((s) => {
         const a = byStudent.get(String(s._id))
         const finished = a && FINISHED.includes(a.status)
+        const m = a ? merged.get(String(a._id)) : null
+        const f = followUp.byEmail.get(String(s.email || "").trim().toLowerCase()) || null
         return {
             attemptId: a ? String(a._id) : null, studentId: String(s._id),
             name: s.name, email: s.email, rollNumber: s.rollNumber, details: s.details || {},
             slotStartAt: slotStartOf(assessment, s.slotId),
             status: attemptStatusOf(a),
-            score: a ? a.score : null, maxScore: a ? a.maxScore : null, percent: finished ? a.percent : null,
+            score: a ? (m ? m.score : a.score) : null, maxScore: a ? (m ? m.maxScore : a.maxScore) : null, percent: finished ? (m ? m.percent : a.percent) : null,
+            testScore: m ? a.score : null, testPercent: m ? a.percent : null,
+            followUp: followUp.exists ? { status: f?.status || "NOT_STARTED", marks: f && FINISHED.includes(f.status) ? f.marks : null, max: followUp.videoMax, pending: Boolean(f?.pending) } : null,
             rank: a ? ranks.get(String(a._id)) ?? null : null,
-            passed: finished && isRankable(a) ? a.percent >= pass : null,
+            passed: finished && isRankable(a) ? (m ? m.percent : a.percent) >= pass : null,
             gradingStatus: a?.gradingStatus || null,
             aiInvite: a?.aiHandoff?.status || null,
             aiResult: aiByEmail.get(String(s.email || "").trim().toLowerCase()) || null,
@@ -572,11 +616,11 @@ const label = (value) => String(value || "").toLowerCase().split("_").map((w) =>
 export const exportResultsCsv = async (accountId, id, query = {}) => {
     const assessment = await owned(accountId, id)
     const rows = filterRows(await buildResultRows(assessment), query)
-    const head = ["Rank", "Name", "Email", "Roll number", "Status", "Score", "Out of", "Percent", "Result", "Violations", "Time taken (min)", "Submitted at", "Decision", "IP address", "Location", "Latitude", "Longitude", "Browser", "Operating system", "Device"]
+    const head = ["Rank", "Name", "Email", "Roll number", "Status", "Score", "Out of", "Percent", "Test score (without the follow-up)", "Video question marks", "Result", "Violations", "Time taken (min)", "Submitted at", "Decision", "IP address", "Location", "Latitude", "Longitude", "Browser", "Operating system", "Device"]
     const lines = [head.map(csvEscape).join(",")]
     for (const r of rows) {
         lines.push([
-            r.rank ?? "", r.name, r.email, r.rollNumber, label(r.status), r.score ?? "", r.maxScore ?? "", r.percent ?? "",
+            r.rank ?? "", r.name, r.email, r.rollNumber, label(r.status), r.score ?? "", r.maxScore ?? "", r.percent ?? "", r.testScore ?? "", r.followUp?.marks ?? "",
             r.passed === null ? "" : r.passed ? "Passed" : "Not passed", r.violationCount,
             r.timeTakenSec === null ? "" : Math.round(r.timeTakenSec / 6) / 10, r.submittedAt ? new Date(r.submittedAt).toISOString() : "", label(r.adminDecision),
             r.ip ?? "", r.place ?? "", r.latitude ?? "", r.longitude ?? "", r.browser ?? "", r.os ?? "", r.device ?? "",

@@ -37,6 +37,7 @@ export default function ResultsTab({ assessment: a, onNextRound }) {
     const s = results.data?.summary
     const items = results.data?.items || []
     const activeFilters = Object.values(filters).filter(Boolean).length
+    const hasFollowUp = items.some((r) => r.followUp)
 
     const exportCsv = async () => {
         setExporting(true)
@@ -76,7 +77,7 @@ export default function ResultsTab({ assessment: a, onNextRound }) {
                 ) : (
                     <div className='overflow-x-auto'>
                         <table className='w-full text-[13.5px] min-w-[900px]'>
-                            <thead className='bg-surface-muted text-left text-[12px] font-semibold text-text-secondary sticky top-0'><tr><th className='px-4 py-3 w-16'>Rank</th><th className='px-4 py-3'>Candidate</th><th className='px-4 py-3'>Status</th>{slotted && <th className='px-4 py-3'>Slot</th>}<th className='px-4 py-3 text-right'>Score</th><th className='px-4 py-3 text-right'>%</th><th className='px-4 py-3'>Result</th><th className='px-4 py-3 text-right'>Flags</th><th className='px-4 py-3 text-right'>Time</th></tr></thead>
+                            <thead className='bg-surface-muted text-left text-[12px] font-semibold text-text-secondary sticky top-0'><tr><th className='px-4 py-3 w-16'>Rank</th><th className='px-4 py-3'>Candidate</th><th className='px-4 py-3'>Status</th>{slotted && <th className='px-4 py-3'>Slot</th>}<th className='px-4 py-3 text-right'>Score</th>{hasFollowUp && <th className='px-4 py-3 text-right'>Video question</th>}<th className='px-4 py-3 text-right'>%</th><th className='px-4 py-3'>Result</th><th className='px-4 py-3 text-right'>Flags</th><th className='px-4 py-3 text-right'>Time</th></tr></thead>
                             <tbody className='divide-y divide-line'>
                                 {items.map((r) => (
                                     <tr key={r.studentId} className={`hover:bg-black/[0.02] ${r.attemptId ? 'cursor-pointer' : ''}`} onClick={() => r.attemptId && setOpen(r.attemptId)}>
@@ -88,7 +89,8 @@ export default function ResultsTab({ assessment: a, onNextRound }) {
                                         <td className='px-4 py-3'><AttemptStatus status={r.status} />{r.adminDecision && <div className='mt-1'><Badge variant={r.adminDecision === 'DISQUALIFIED' ? 'danger' : 'info'}>{r.adminDecision === 'DISQUALIFIED' ? 'Disqualified' : 'Cleared'}</Badge></div>}</td>
                                         {slotted && <td className='px-4 py-3 whitespace-nowrap text-[13px]'>{r.slotStartAt ? `${formatDay(r.slotStartAt, a.schedule.timezone)}, ${formatTime(r.slotStartAt, a.schedule.timezone)}` : <span className='text-text-secondary'>—</span>}</td>}
                                         <td className='px-4 py-3 text-right tabular-nums'>{r.score === null ? '—' : `${r.score}/${r.maxScore}`}{r.gradingStatus === 'PENDING_REVIEW' && <span className='block text-[11px] text-[var(--color-warning)] font-semibold'>to grade</span>}{r.aiResult && <span className='block text-[11px] font-semibold text-text-secondary'>{r.aiResult.status === 'COMPLETED' || r.aiResult.status === 'SHORTLISTED' || r.aiResult.status === 'REJECTED' ? `AI interview: ${r.aiResult.score !== null ? `${r.aiResult.score}%` : 'done'}` : 'AI interview: not taken yet'}</span>}{!r.aiResult && r.aiInvite && <span className={`block text-[11px] font-semibold ${r.aiInvite === 'FAILED' ? 'text-[var(--color-danger)]' : 'text-text-secondary'}`}>{{ SENT: 'AI interview invited', ADDED: 'AI interview: in the same sitting', ALREADY: 'Already on AI interview', FAILED: 'AI invite failed', SENDING: 'Inviting…' }[r.aiInvite]}</span>}</td>
-                                        <td className='px-4 py-3 text-right tabular-nums font-semibold'>{r.percent === null ? '—' : `${r.percent}%`}</td>
+                                        {hasFollowUp && <td className='px-4 py-3 text-right tabular-nums'>{!r.followUp ? '—' : r.followUp.marks !== null ? <>{r.followUp.marks}/{r.followUp.max}{r.followUp.pending && <span className='block text-[11px] text-[var(--color-warning)] font-semibold'>to grade</span>}</> : <span className='text-[12px] text-text-secondary'>{r.followUp.status === 'IN_PROGRESS' ? 'In progress' : 'Not taken yet'}</span>}</td>}
+                                        <td className='px-4 py-3 text-right tabular-nums font-semibold'>{r.percent === null ? '—' : `${r.percent}%`}{r.testPercent !== null && r.testPercent !== undefined && <span className='block text-[11px] font-normal text-text-secondary'>test {r.testPercent}%</span>}</td>
                                         <td className='px-4 py-3'>{r.passed === null ? <span className='text-text-secondary'>—</span> : <Badge variant={r.passed ? 'success' : 'danger'}>{r.passed ? 'Passed' : 'Not passed'}</Badge>}</td>
                                         <td className='px-4 py-3 text-right'>{r.violationCount > 0 ? <span className='inline-flex items-center gap-1 font-semibold text-[var(--color-danger)]'><FlagTriangleRight size={13} />{r.violationCount}</span> : <span className='text-text-secondary'>0</span>}</td>
                                         <td className='px-4 py-3 text-right tabular-nums text-text-secondary'>{formatDuration(r.timeTakenSec)}</td>

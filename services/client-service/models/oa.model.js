@@ -76,6 +76,9 @@ const assessmentSchema = new Schema({
     statusBeforeDelete: { type: String, default: null },
     roundLabel: { type: String, default: "", maxlength: 60 },
     previousAssessmentId: { type: Schema.Types.ObjectId, default: null },
+    // Set when this test finishes another one (the video question and AI interview some candidates still owed): its marks
+    // are merged into that test's results instead of being shown apart. See scripts/create-followup-test.js.
+    followUpOf: { type: Schema.Types.ObjectId, default: null, index: true },
     // A round of a drive. TEST: an online test. AI_INTERVIEW: a round handed over to an AI interview drive.
     driveId: { type: Schema.Types.ObjectId, default: null, index: true },
     roundNumber: { type: Number, default: 1 },
@@ -154,6 +157,8 @@ const studentSchema = new Schema({
     details: { type: Map, of: String, default: {} },
     codeHash: { type: String, required: true },
     codeEncrypted: { type: String, required: true },
+    // false: a make-up sitting of a test the candidate was already invited to (a follow-up), so billing counts the first invitation only.
+    billable: { type: Boolean, default: true },
     // HR adds are approved at once. Someone who registered through the open link waits (PENDING) until approved; until then
     // they cannot sign in and are not emailed their access code.
     approval: {
