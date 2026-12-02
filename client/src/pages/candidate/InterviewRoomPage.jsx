@@ -32,6 +32,8 @@ import { ChunkedRecorder, createRecordingMixer } from '../../utils/chunkedRecord
 import logo from '../../assets/logo.webp'
 
 const MAX_VIOLATIONS = 3
+const BLUR_GRACE_MS = 45000        // after the interview starts, prompts and pickers may still be settling
+const BLUR_RECHECK_MS = 1500       // a window that regains focus within this time was only interrupted, not left
 // Only a short utterance that is *just* the command counts, so "...before the end interview..." in an answer never ends it.
 const END_COMMAND = /^(please\s+)?(end|finish|stop|terminate)\s+(the\s+|this\s+|my\s+)?interview(\s+now|\s+please)?[.!]?$/i
 const isEndCommand = (text) => END_COMMAND.test(String(text || '').trim())
@@ -131,6 +133,7 @@ function InterviewRoomPage() {
     const fullscreenEnteredRef = useRef(false)
     const violationCooldownRef = useRef(false)
     const terminatedRef = useRef(false)
+    const pickerOpenRef = useRef(false)                 // a browser permission prompt or the screen picker is open: the window loses focus, the candidate did not leave
     const endingRef = useRef(false)                     // the one-way switch behind endInterview(): set once, never cleared
     const endReasonRef = useRef('')
     const endStepsRef = useRef({ recording: false, agent: false, submit: false })   // completed steps, so a retry never repeats them
@@ -338,10 +341,16 @@ function InterviewRoomPage() {
         screenLostHandlerRef.current?.()
     }, [setPermStatus])
 
+    // The screen picker takes focus from the page; the flag keeps that from being counted as leaving (it clears a moment after the picker closes).
+    const askForScreen = async () => {
+        pickerOpenRef.current = true
+        try { return await navigator.mediaDevices.getDisplayMedia({ video: SCREEN_CAPTURE_VIDEO, audio: false }) } finally { setTimeout(() => { pickerOpenRef.current = false }, 2500) }
+    }
+
     const requestScreenPermission = useCallback(async () => {
         setPermStatus('screen', STATUS.REQUESTING)
         try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({ video: SCREEN_CAPTURE_VIDEO, audio: false })
+            const stream = await askForScreen()
             const check = verifyStream('screen', stream)
             if (!check.ok) {
                 stream.getTracks().forEach((t) => t.stop())
@@ -751,7 +760,7 @@ function InterviewRoomPage() {
 
     const requestScreenShare = async () => {
         try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({ video: SCREEN_CAPTURE_VIDEO, audio: false })
+            const stream = await askForScreen()
             const check = verifyStream('screen', stream)
             if (!check.ok) {
                 stream.getTracks().forEach((t) => t.stop())
@@ -891,8 +900,15 @@ function InterviewRoomPage() {
         const handleVisibility = () => {
             if (document.hidden) registerViolation('You switched away from this tab')
         }
+        // The window also loses focus for reasons that are not the candidate's doing: the browser's own camera, microphone and
+        // screen-share prompts, the picker for choosing a screen, a system notification. Those are ignored while one is open and
+        // during the first moments of the interview, and a blur only counts if focus has not come back a moment later.
+        const startedAt = Date.now()
         const handleBlur = () => {
-            if (!document.hidden) registerViolation('You switched to another window')
+            if (document.hidden || pickerOpenRef.current || Date.now() - startedAt < BLUR_GRACE_MS) return
+            setTimeout(() => {
+                if (!document.hidden && !document.hasFocus() && !pickerOpenRef.current) registerViolation('You switched to another window')
+            }, BLUR_RECHECK_MS)
         }
         const handleFullscreenChange = () => {
             if (document.fullscreenElement) {
