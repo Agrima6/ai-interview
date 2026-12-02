@@ -44,7 +44,7 @@ function MailBadge({ mail, invited = true }) {
 }
 
 /** One drive: what it costs, with its rounds when opened. */
-function DriveRow({ d, unit, open, onToggle }) {
+function DriveRow({ d, unit, open, onToggle, onViewCandidates }) {
     return (
         <div>
             <button type='button' onClick={onToggle} aria-expanded={open} className={`w-full grid grid-cols-[minmax(0,1fr)_auto] ${GRID_DRIVE} items-center gap-x-3 gap-y-0.5 px-4 py-3 text-left hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}>
@@ -72,6 +72,7 @@ function DriveRow({ d, unit, open, onToggle }) {
                             ))}
                         </ul>
                     )}
+                    <button type='button' onClick={onViewCandidates} className='mt-2 text-[12.5px] font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:underline'>View this drive's candidates →</button>
                     {unit !== 'INTERVIEW' && d.rounds.length > 1 && <p className='text-[11.5px] text-text-secondary mt-2'>A candidate is billed once for the drive, however many rounds they are invited to.</p>}
                 </div>
             )}
@@ -84,6 +85,7 @@ export function OrgPanel({ orgKey, period, product, source = ADMIN_SOURCE, readO
     const queryClient = useQueryClient()
     const [saveError, setSaveError] = useState('')
     const [view, setView] = useState('drives')
+    const [drive, setDrive] = useState('')
     const [open, setOpen] = useState(() => new Set())
     const toggle = (id) => setOpen((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
@@ -165,7 +167,7 @@ export function OrgPanel({ orgKey, period, product, source = ADMIN_SOURCE, readO
                             </div>
                             <div className='divide-y divide-line'>
                                 {detail.data.sources.length === 0 && <p className='px-4 py-8 text-center text-text-secondary text-[13px]'>No invitations were sent in this period.</p>}
-                                {detail.data.sources.map((d) => <DriveRow key={`${d.product}-${d.sourceId}`} d={d} unit={o.unit} open={open.has(`d:${d.product}-${d.sourceId}`)} onToggle={() => toggle(`d:${d.product}-${d.sourceId}`)} />)}
+                                {detail.data.sources.map((d) => <DriveRow key={`${d.product}-${d.sourceId}`} d={d} unit={o.unit} open={open.has(`d:${d.product}-${d.sourceId}`)} onToggle={() => toggle(`d:${d.product}-${d.sourceId}`)} onViewCandidates={() => { setDrive(String(d.sourceId)); setView('candidates') }} />)}
                             </div>
                             {detail.data.sources.length > 0 && <div className={`grid grid-cols-[minmax(0,1fr)_auto] ${GRID_DRIVE} gap-3 px-4 py-3 bg-surface-muted/60 text-[13px] font-bold`}><span className='md:pl-7'>Total (excl. GST)</span><span className='hidden md:block text-right tabular-nums'>{num(o.billableCandidates)}</span><span className='hidden md:block text-right tabular-nums'>{num(o.invites)}</span><span className='hidden md:block' /><span className='text-right tabular-nums'>{inr(o.amountExGst)}</span></div>}
                         </div>
@@ -173,7 +175,7 @@ export function OrgPanel({ orgKey, period, product, source = ADMIN_SOURCE, readO
                 ) : (
                     <>
                         <p className='text-[12.5px] text-text-secondary mb-3'>Every candidate who was emailed, with their test and AI interview scores. Click a candidate for the detail, then "View detailed score" for the question-by-question view the organization sees.</p>
-                        <CandidateScorecard orgKey={orgKey} period={period} product={product} source={source} />
+                        <CandidateScorecard orgKey={orgKey} period={period} product={product} source={source} drives={detail.data.sources.map((d) => ({ id: String(d.sourceId), title: d.title }))} drive={drive} onDrive={setDrive} />
                     </>
                 )}
             </section>

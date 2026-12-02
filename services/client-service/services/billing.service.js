@@ -576,6 +576,9 @@ export const listLines = async (key, query = {}) => {
     let rows = lines
     if (outcome) rows = rows.filter((l) => l.outcome === outcome)
     if (query.billable === "1") rows = rows.filter((l) => l.units > 0)
+    // One drive's candidates: the id is the one the by-drive list gives (a package, a drive group, or a single test).
+    const drive = String(query.drive || "").slice(0, 120)
+    if (drive) rows = rows.filter((l) => (l.packageKey || l.groupKey || l.sourceId) === drive)
     if (term) rows = rows.filter((l) => `${l.name} ${l.email} ${l.phone} ${l.sourceTitle} ${l.packageTitle || ""}`.toLowerCase().includes(term))
     const latest = new Map()
     for (const l of rows) { const t = new Date(l.lastInviteAt || l.registeredAt || 0).getTime(); latest.set(l.email, Math.max(latest.get(l.email) || 0, t)) }
