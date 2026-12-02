@@ -1050,13 +1050,25 @@ export const rescheduleCandidateSlot = async (tenantId, email, driveId, roundNum
 // proctoring violations), so it stops showing as startable in their room
 // and HR sees it move out of "in progress".
 export const completeCandidateInterview = async (tenantId, email, driveId, roundNumber) => {
-    const { drive, candidate } = await findOwnRosterEntry(tenantId, email, driveId, roundNumber)
+    const { drive, round, candidate } = await findOwnRosterEntry(tenantId, email, driveId, roundNumber)
     // Applying moves a candidate to SCHEDULED, so an "only if INVITED" check never fired and finished
     // interviews stayed "upcoming" forever. Any live state becomes COMPLETED; an HR decision
     // (rejected / shortlisted) is never overwritten by the candidate finishing their attempt.
     // The standing demo candidate never leaves "live": finishing a run keeps it SCHEDULED with no attempt
     // date, so it stays startable and pinned (the report is still kept for the recruiter).
     if (candidate.demoAlwaysLive) return { status: candidate.status }
+    // A session that broke before the candidate said a word (the interviewer left, the connection dropped, warnings ended it at once)
+    // is not a finished interview. Marking it COMPLETED would lock the candidate out for good, so the record goes back to how it was
+    // before they started, and the next start makes a fresh interview. If the conversation cannot be read, it is treated as finished.
+    if (candidate.agentInterviewId && !["REJECTED", "SHORTLISTED"].includes(candidate.status)) {
+        let lines = null
+        try { lines = (await agentServiceClient.getTranscript(candidate.agentInterviewId)) || [] } catch { lines = null }
+        if (lines && lines.length <= 2 && !lines.some((l) => l.speaker === "candidate")) {
+            await persistAgentFields(tenantId, drive, round, candidate, { agentInterviewId: null, agentReport: null, attemptedDate: null, malpracticeFlags: 0, violations: [] })
+            console.log(`[client-service] interview ${candidate.agentInterviewId} of ${candidate.email} ended before the candidate spoke: reopened instead of completed`)
+            return { status: candidate.status, reopened: true }
+        }
+    }
     if (!["REJECTED", "SHORTLISTED"].includes(candidate.status)) candidate.status = "COMPLETED"
     candidate.attemptedDate = new Date()
     await drive.save()
