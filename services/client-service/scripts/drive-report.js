@@ -50,7 +50,7 @@ if (brand.logoPath) {
 const generatedAt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" }).format(new Date())
 if (arg("data")) {
     // The raw rows, so the page can be built anywhere (scripts/render-report.js) without database access.
-    const data = { rows: [...byEmail.values()].map(({ details, ...r }) => ({ ...r, details: details || {} })), videoMax, brand: { name: brand.name, color: client?.branding?.primaryColor || brand.color, fontFamily: client?.branding?.fontFamily || "", logoPath: brand.logoPath, accountId: String(account._id) }, title: arg("name") || tests[0].title, generatedAt }
+    const data = { rows: [...byEmail.values()].map((r) => ({ name: r.name, email: r.email, phone: r.phone, rollNumber: r.rollNumber, status: r.status, score: r.score, maxScore: r.maxScore, passPercent: r.passPercent, adminDecision: r.adminDecision, followUp: r.followUp, aiStatus: r.aiStatus, aiScore: r.aiScore })), videoMax, brand: { name: brand.name, color: client?.branding?.primaryColor || brand.color, fontFamily: client?.branding?.fontFamily || "", logoPath: brand.logoPath, accountId: String(account._id) }, title: arg("name") || tests[0].title, generatedAt }
     fs.writeFileSync(arg("data"), JSON.stringify(data))
     console.log(`Data written to ${arg("data")}`)
 }
