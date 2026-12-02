@@ -71,7 +71,8 @@ const histogram = (ranked, color) => {
 export const renderReportHtml = ({ report, brand, title, subtitle, generatedAt, detailKey }) => {
     const color = /^#[0-9a-f]{6}$/i.test(brand.color || "") ? brand.color : "#B9141A"
     const s = report.summary
-    const sub = (p) => (detailKey && p.details?.[detailKey] ? esc(p.details[detailKey]) : esc(p.rollNumber || p.email))
+    const contact = (p) => `${esc(p.email)}${p.phone ? ` &nbsp;|&nbsp; ${esc(p.phone)}` : ""}`
+    const sub = (p) => `${contact(p)}${detailKey && p.details?.[detailKey] ? `<br>${esc(p.details[detailKey])}` : ""}${p.rollNumber ? `<br>Roll no. ${esc(p.rollNumber)}` : ""}`
     const logo = brand.logoDataUri ? `<img class="logo" src="${brand.logoDataUri}" alt="">` : `<div class="logo mono">${esc(initials(brand.name))}</div>`
     const markLabel = report.passMark !== null ? `${report.passMark}%` : report.passMarks.map((m) => `${m}%`).join(" / ")
     const rowHtml = (p) => `<tr class="${p.result === "PASS" ? "pass" : p.result === "FAIL" ? "fail" : "wait"}">
@@ -84,7 +85,7 @@ export const renderReportHtml = ({ report, brand, title, subtitle, generatedAt, 
         <td class="num total"><span class="bar"><i style="width:${Math.max(0, Math.min(100, p.total ?? p.oaPercent))}%"></i></span>${p.total === null ? `<b>-</b>` : `<b>${fmt(p.total)}</b>`}</td>
         <td class="res"><span class="pill ${p.result.toLowerCase()}">${p.result === "PASS" ? "Passed" : p.result === "FAIL" ? "Not passed" : "AI pending"}</span></td></tr>`
     const head = `<thead><tr><th class="num">#</th><th>Candidate</th><th class="num">Online test<br><small>marks &amp; %</small></th><th class="num">Video<br><small>question</small></th><th class="num">AI interview<br><small>original</small></th><th class="num">AI interview<br><small>on 50-100 scale</small></th><th class="num">Total<br><small>average of test % &amp; AI</small></th><th>Result</th></tr></thead>`
-    const simpleList = (list, why) => (list.length ? `<table class="plain"><tbody>${list.map((p, i) => `<tr><td class="num">${i + 1}</td><td><div class="who">${esc(p.name)}</div></td><td class="meta">${esc(p.email)}</td><td class="meta">${why(p)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`)
+    const simpleList = (list, why) => (list.length ? `<table class="plain"><tbody>${list.map((p, i) => `<tr><td class="num">${i + 1}</td><td><div class="who">${esc(p.name)}</div></td><td class="meta">${esc(p.email)}</td><td class="meta">${esc(p.phone || "")}</td><td class="meta">${why(p)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)} - Assessment report</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--brand:${color};--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--okbg:#ecfdf3;--bad:#b91c1c;--badbg:#fef2f2;--soft:#f8fafc}
@@ -101,7 +102,7 @@ header h1{margin:0;font-size:22px;letter-spacing:-.2px}header p{margin:2px 0 0;c
 .kpi.chart{padding:6px 10px}.hist{width:100%;height:62px}
 .how{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:8px;padding:8px 12px;margin:0 0 14px;color:#374151;font-size:10px}.how b{color:var(--ink)}.how ul{margin:4px 0 0;padding-left:16px}
 h2{font-size:13px;margin:16px 0 6px;display:flex;align-items:center;gap:8px}h2 .count{font-weight:600;font-size:10px;color:var(--mut);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
-table{width:100%;border-collapse:collapse;table-layout:fixed}table:not(.plain) th:nth-child(1){width:4%}table:not(.plain) th:nth-child(2){width:25%}table:not(.plain) th:nth-child(n+3):nth-child(-n+6){width:11%}table:not(.plain) th:nth-child(7){width:15%}table:not(.plain) th:nth-child(8){width:12%}table.plain td:nth-child(1){width:4%}table.plain td:nth-child(2){width:30%}
+table{width:100%;border-collapse:collapse;table-layout:fixed}table:not(.plain) th:nth-child(1){width:4%}table:not(.plain) th:nth-child(2){width:25%}table:not(.plain) th:nth-child(n+3):nth-child(-n+6){width:11%}table:not(.plain) th:nth-child(7){width:15%}table:not(.plain) th:nth-child(8){width:12%}table.plain td:nth-child(1){width:4%}table.plain td:nth-child(2){width:26%}
 thead{display:table-header-group}th{text-align:left;font-size:9.5px;color:#fff;background:var(--brand);padding:7px 8px;font-weight:600;line-height:1.2}th small{font-weight:400;opacity:.85;font-size:8.5px}th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}tr{break-inside:avoid}
 .num{text-align:right;font-variant-numeric:tabular-nums}th.num{text-align:right}.of{color:var(--mut);font-size:9.5px}.who{font-weight:650;font-size:11.5px}.meta{color:var(--mut);font-size:9.5px}.muted{color:#9ca3af}.strong{font-weight:700}.rank{font-weight:800;color:var(--mut);width:34px}

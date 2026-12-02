@@ -16,7 +16,7 @@ import { computeReport, renderReportHtml } from "../utils/driveReport.js"
 
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : undefined }
 const term = arg("org"); const titleTerm = arg("title"); const out = arg("out") || "/tmp/drive-report.html"
-if (!term || !titleTerm) { console.log('Usage: node scripts/drive-report.js --org <part of the organization name> --title <part of the test name> [--out file.html] [--name "Report title"] [--detail "Branch"]'); process.exit(1) }
+if (!term || !titleTerm) { console.log('Usage: node scripts/drive-report.js --org <part of the organization name> --title <part of the test name> [--out file.html] [--name "Report title"] [--data file.json] [--detail "Branch"]'); process.exit(1) }
 const rx = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
 
 await mongoose.connect(process.env.MONGODB_URL)
@@ -48,6 +48,12 @@ if (brand.logoPath) {
     } catch (error) { console.log(`(could not load the logo: ${error.message})`) }
 }
 const generatedAt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" }).format(new Date())
+if (arg("data")) {
+    // The raw rows, so the page can be built anywhere (scripts/render-report.js) without database access.
+    const data = { rows: [...byEmail.values()].map(({ details, ...r }) => ({ ...r, details: details || {} })), videoMax, brand: { name: brand.name, color: client?.branding?.primaryColor || brand.color, fontFamily: client?.branding?.fontFamily || "", logoPath: brand.logoPath, accountId: String(account._id) }, title: arg("name") || tests[0].title, generatedAt }
+    fs.writeFileSync(arg("data"), JSON.stringify(data))
+    console.log(`Data written to ${arg("data")}`)
+}
 const html = renderReportHtml({ report, brand: { name: brand.name, color: client?.branding?.primaryColor || brand.color, fontFamily: client?.branding?.fontFamily || "", logoDataUri }, title: arg("name") || tests[0].title, subtitle: "Assessment report: online test and AI interview", generatedAt, detailKey: arg("detail") })
 fs.writeFileSync(out, html)
 const s = report.summary
