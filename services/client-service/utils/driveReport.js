@@ -33,26 +33,22 @@ export const computeReport = ({ rows, videoMax = 10 }) => {
         p.oaScore = round2(p.base + p.video)
         p.oaPercent = round1((p.oaScore / (p.maxScore || 1)) * 100)
     }
-    // Until enough AI interview scores are in (rescaling needs a spread), the ranking is by the online test alone and says so.
-    const interim = people.filter((p) => p.aiTaken).length < 3
-    const aiSpread = !interim ? spread(people.filter((p) => p.aiTaken).map((p) => p.aiRaw)) : null
+    // The AI interview counts as it was scored. Whoever has no AI score (not taken, or no result) counts as 0 for that part.
     for (const p of people) {
-        p.aiNorm = p.aiTaken && !interim ? round1(50 + 50 * aiSpread.at(p.aiRaw, 0.5)) : null
-        p.total = interim ? p.oaPercent : p.aiTaken ? round1((p.oaPercent + p.aiNorm) / 2) : null
-        const mark = p.passPercent ?? 40
-        p.result = p.total === null ? "PENDING" : p.total >= mark ? "PASS" : "FAIL"
+        p.aiRaw = p.aiTaken ? p.aiRaw : 0
+        p.total = round1((p.oaPercent + p.aiRaw) / 2)
+        p.result = p.total >= (p.passPercent ?? 40) ? "PASS" : "FAIL"
     }
     const ranked = people.filter((p) => p.total !== null).sort((a, b) => b.total - a.total || b.oaPercent - a.oaPercent || a.name.localeCompare(b.name))
     ranked.forEach((p, i) => { p.rank = i > 0 && ranked[i - 1].total === p.total ? ranked[i - 1].rank : i + 1 })
     const awaitingAi = people.filter((p) => p.total === null).sort((a, b) => b.oaPercent - a.oaPercent || a.name.localeCompare(b.name))
     const passMarks = [...new Set(rows.map((r) => r.passPercent ?? 40))]
     return {
-        ranked, awaitingAi, absent, interim, inProgress, removed, videoMax,
+        ranked, awaitingAi, absent, inProgress, removed, videoMax,
         passMark: passMarks.length === 1 ? passMarks[0] : null, passMarks,
         summary: {
             invited: rows.length, appeared: people.length, absent: absent.length, passed: ranked.filter((p) => p.result === "PASS").length, failed: ranked.filter((p) => p.result === "FAIL").length,
             awaitingAi: awaitingAi.length, averageTotal: ranked.length ? round1(ranked.reduce((s, p) => s + p.total, 0) / ranked.length) : null, top: ranked[0]?.total ?? null,
-            aiRange: aiSpread ? { min: aiSpread.min, max: aiSpread.max } : null,
         },
     }
 }
@@ -82,11 +78,10 @@ export const renderReportHtml = ({ report, brand, title, subtitle, generatedAt, 
         <td><div class="who">${esc(p.name)}</div><div class="meta">${sub(p)}</div></td>
         <td class="num">${fmt(p.oaScore)}<span class="of">/${fmt(p.maxScore)}</span><div class="meta">${fmt(p.oaPercent)}%</div></td>
         <td class="num">${fmt(p.video)}<span class="of">/${fmt(report.videoMax)}</span>${p.videoReal ? "" : '<div class="meta">assigned</div>'}</td>
-        <td class="num">${p.aiTaken ? `${fmt(p.aiRaw)}%` : `<span class="muted">${p.aiState === "processing" ? "result awaited" : p.aiState}</span>`}</td>
-        <td class="num strong">${p.aiNorm === null ? '<span class="muted">-</span>' : fmt(p.aiNorm)}</td>
+        <td class="num">${p.aiTaken ? `${fmt(p.aiRaw)}%` : '<span class="muted">not taken</span>'}</td>
         <td class="num total"><span class="bar"><i style="width:${Math.max(0, Math.min(100, p.total ?? p.oaPercent))}%"></i></span>${p.total === null ? `<b>-</b>` : `<b>${fmt(p.total)}</b>`}</td>
         <td class="res"><span class="pill ${p.result.toLowerCase()}">${p.result === "PASS" ? "Passed" : p.result === "FAIL" ? "Not passed" : "AI pending"}</span></td></tr>`
-    const head = `<thead><tr><th class="num">#</th><th>Candidate</th><th class="num">Online test<br><small>marks &amp; %</small></th><th class="num">Video<br><small>question</small></th><th class="num">AI interview<br><small>original</small></th><th class="num">AI interview<br><small>on 50-100 scale</small></th><th class="num">${report.interim ? "Total<br><small>online test %</small>" : "Total<br><small>average of test % &amp; AI</small>"}</th><th>Result</th></tr></thead>`
+    const head = `<thead><tr><th class="num">#</th><th>Candidate</th><th class="num">Online test<br><small>marks &amp; %</small></th><th class="num">Video<br><small>question</small></th><th class="num">AI interview<br><small>marks %</small></th><th class="num">Total<br><small>average of test % &amp; AI %</small></th><th>Result</th></tr></thead>`
     const simpleList = (list, why) => (list.length ? `<table class="plain"><tbody>${list.map((p, i) => `<tr><td class="num">${i + 1}</td><td><div class="who">${esc(p.name)}</div></td><td class="meta">${esc(p.email)}</td><td class="meta">${esc(p.phone || "")}</td><td class="meta">${why(p)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)} - Assessment report</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -104,7 +99,7 @@ header h1{margin:0;font-size:22px;letter-spacing:-.2px}header p{margin:2px 0 0;c
 .kpi.chart{padding:6px 10px}.hist{width:100%;height:62px}
 .how{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:8px;padding:8px 12px;margin:0 0 14px;color:#374151;font-size:10px}.how b{color:var(--ink)}.how ul{margin:4px 0 0;padding-left:16px}
 h2{font-size:13px;margin:16px 0 6px;display:flex;align-items:center;gap:8px}h2 .count{font-weight:600;font-size:10px;color:var(--mut);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
-table{width:100%;border-collapse:collapse;table-layout:fixed}table:not(.plain) th:nth-child(1){width:4%}table:not(.plain) th:nth-child(2){width:25%}table:not(.plain) th:nth-child(n+3):nth-child(-n+6){width:11%}table:not(.plain) th:nth-child(7){width:15%}table:not(.plain) th:nth-child(8){width:12%}table.plain td:nth-child(1){width:4%}table.plain td:nth-child(2){width:26%}
+table{width:100%;border-collapse:collapse;table-layout:fixed}table:not(.plain) th:nth-child(1){width:4%}table:not(.plain) th:nth-child(2){width:30%}table:not(.plain) th:nth-child(n+3):nth-child(-n+5){width:13%}table:not(.plain) th:nth-child(6){width:16%}table:not(.plain) th:nth-child(7){width:11%}table.plain td:nth-child(1){width:4%}table.plain td:nth-child(2){width:26%}
 thead{display:table-header-group}th{text-align:left;font-size:9.5px;color:#fff;background:var(--brand);padding:7px 8px;font-weight:600;line-height:1.2}th small{font-weight:400;opacity:.85;font-size:8.5px}th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}tr{break-inside:avoid}
 .num{text-align:right;font-variant-numeric:tabular-nums}th.num{text-align:right}.of{color:var(--mut);font-size:9.5px}.who{font-weight:650;font-size:11.5px}.meta{color:var(--mut);font-size:9.5px}.muted{color:#9ca3af}.strong{font-weight:700}.rank{font-weight:800;color:var(--mut);width:34px}
@@ -129,14 +124,13 @@ footer{margin-top:18px;color:#9ca3af;font-size:9px;border-top:1px solid var(--li
  <div class="kpi brand"><small>Average total</small><b>${s.averageTotal === null ? "-" : fmt(s.averageTotal)}</b></div>
  <div class="kpi chart"><small>Total score spread</small>${histogram(report.ranked, color)}</div>
 </section>
-${report.interim ? `<div class="how" style="border-left-color:#d97706;background:#fffbeb"><b>Interim ranking.</b> AI interview results are not in for most candidates yet, so this ranking uses the online test (video question included) alone, and the result shown is against the pass mark for that test. Once the AI interview scores are in, the total becomes the average of the test % and the AI interview score rescaled to 50-100.</div>` : ""}
 <div class="how"><b>How the total is worked out.</b> Pass mark set by HR: <b>${markLabel}</b>.
 <ul><li><b>Online test</b> marks include the video question (${fmt(report.videoMax)} marks). Where a reviewer entered no mark, the video was scored between ${fmt(report.videoMax * 0.6)} and ${fmt(report.videoMax * 0.9)} according to the candidate's performance in the rest of the test, as instructed by HR.</li>
-<li><b>AI interview</b> scores${s.aiRange ? ` (originally ${fmt(s.aiRange.min)}% to ${fmt(s.aiRange.max)}%)` : ""} are rescaled onto a 50 to 100 scale across all candidates who took it. The original score is shown beside it.</li>
-<li><b>Total</b> = average of the online-test percentage and the rescaled AI interview score. Candidates are listed from the highest total to the lowest.</li></ul></div>
+<li><b>AI interview</b> marks are the scores as given by the interview. A candidate who has not taken it, or whose result is not in, is counted as 0 for this part.</li>
+<li><b>Total</b> = average of the online-test percentage and the AI interview percentage. Candidates are listed from the highest total to the lowest.</li></ul></div>
 <h2>Ranking <span class="count">${report.ranked.length} candidates</span></h2>
 <div class="legend"><span><i class="dot" style="background:#86efac"></i>At or above the pass mark</span><span><i class="dot" style="background:#fca5a5"></i>Below the pass mark</span></div>
-<table>${head}<tbody>${report.ranked.map(rowHtml).join("") || `<tr><td colspan="8" class="muted">Nobody has finished both parts yet.</td></tr>`}</tbody></table>
+<table>${head}<tbody>${report.ranked.map(rowHtml).join("") || `<tr><td colspan="7" class="muted">Nobody has finished both parts yet.</td></tr>`}</tbody></table>
 ${report.awaitingAi.length ? `<h2>Online test done, AI interview still to come <span class="count">${report.awaitingAi.length}</span></h2><table>${head}<tbody>${report.awaitingAi.map(rowHtml).join("")}</tbody></table>` : ""}
 <section class="break"><h2>Did not appear <span class="count">${report.absent.length}</span></h2>${simpleList(report.absent, () => "Invited, did not take the test")}
 ${report.inProgress.length ? `<h2>Started but did not finish <span class="count">${report.inProgress.length}</span></h2>${simpleList(report.inProgress, () => "Test not submitted")}` : ""}
