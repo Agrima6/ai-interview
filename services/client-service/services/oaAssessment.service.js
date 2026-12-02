@@ -541,7 +541,7 @@ const buildResultRows = async (assessment) => {
         const f = followUp.byEmail.get(String(s.email || "").trim().toLowerCase()) || null
         return {
             attemptId: a ? String(a._id) : null, studentId: String(s._id),
-            name: s.name, email: s.email, rollNumber: s.rollNumber, details: s.details || {},
+            name: s.name, email: s.email, phone: s.phone || "", rollNumber: s.rollNumber, details: s.details || {},
             slotStartAt: slotStartOf(assessment, s.slotId),
             status: attemptStatusOf(a),
             score: a ? (m ? m.score : a.score) : null, maxScore: a ? (m ? m.maxScore : a.maxScore) : null, percent: finished ? (m ? m.percent : a.percent) : null,
@@ -563,6 +563,9 @@ const buildResultRows = async (assessment) => {
         }
     })
 }
+
+/** Every candidate row of a test (merged with its follow-up and AI interview), for reports. `assessment` may be a lean document. */
+export const resultRowsOf = (assessment) => buildResultRows(assessment)
 
 const filterRows = (rows, q) => {
     let list = rows
