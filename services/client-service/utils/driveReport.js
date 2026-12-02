@@ -22,10 +22,10 @@ export const computeReport = ({ rows, videoMax = 10 }) => {
     const inProgress = rows.filter((r) => r.status === "IN_PROGRESS").sort((a, b) => a.name.localeCompare(b.name))
 
     const people = appearedRows.map((r) => {
-        const real = r.followUp && r.followUp.marks !== null && r.followUp.marks !== undefined && !r.followUp.pending ? r.followUp.marks : null
+        const real = r.followUp && r.followUp.marks > 0 && !r.followUp.pending ? r.followUp.marks : null
         const base = r.score - (real ?? 0)
         const baseMax = r.maxScore || 1
-        return { ...r, videoReal: real !== null, base, basePercent: (base / baseMax) * 100, aiTaken: AI_TAKEN.includes(r.aiStatus), aiRaw: r.aiStatus && AI_TAKEN.includes(r.aiStatus) ? Number(r.aiScore) || 0 : null, video: real }
+        return { ...r, videoReal: real !== null, base, basePercent: (base / baseMax) * 100, aiTaken: AI_TAKEN.includes(r.aiStatus) && Number(r.aiScore) > 0, aiRaw: AI_TAKEN.includes(r.aiStatus) && Number(r.aiScore) > 0 ? Number(r.aiScore) : null, aiState: AI_TAKEN.includes(r.aiStatus) ? "processing" : r.aiStatus === "IN_PROGRESS" ? "in progress" : "not taken", video: real }
     })
     const testSpread = people.length ? spread(people.map((p) => p.basePercent)) : null
     for (const p of people) {
@@ -33,10 +33,12 @@ export const computeReport = ({ rows, videoMax = 10 }) => {
         p.oaScore = round2(p.base + p.video)
         p.oaPercent = round1((p.oaScore / (p.maxScore || 1)) * 100)
     }
-    const aiSpread = people.some((p) => p.aiTaken) ? spread(people.filter((p) => p.aiTaken).map((p) => p.aiRaw)) : null
+    // Until enough AI interview scores are in (rescaling needs a spread), the ranking is by the online test alone and says so.
+    const interim = people.filter((p) => p.aiTaken).length < 3
+    const aiSpread = !interim ? spread(people.filter((p) => p.aiTaken).map((p) => p.aiRaw)) : null
     for (const p of people) {
-        p.aiNorm = p.aiTaken ? round1(50 + 50 * aiSpread.at(p.aiRaw, 0.5)) : null
-        p.total = p.aiTaken ? round1((p.oaPercent + p.aiNorm) / 2) : null
+        p.aiNorm = p.aiTaken && !interim ? round1(50 + 50 * aiSpread.at(p.aiRaw, 0.5)) : null
+        p.total = interim ? p.oaPercent : p.aiTaken ? round1((p.oaPercent + p.aiNorm) / 2) : null
         const mark = p.passPercent ?? 40
         p.result = p.total === null ? "PENDING" : p.total >= mark ? "PASS" : "FAIL"
     }
@@ -45,7 +47,7 @@ export const computeReport = ({ rows, videoMax = 10 }) => {
     const awaitingAi = people.filter((p) => p.total === null).sort((a, b) => b.oaPercent - a.oaPercent || a.name.localeCompare(b.name))
     const passMarks = [...new Set(rows.map((r) => r.passPercent ?? 40))]
     return {
-        ranked, awaitingAi, absent, inProgress, removed, videoMax,
+        ranked, awaitingAi, absent, interim, inProgress, removed, videoMax,
         passMark: passMarks.length === 1 ? passMarks[0] : null, passMarks,
         summary: {
             invited: rows.length, appeared: people.length, absent: absent.length, passed: ranked.filter((p) => p.result === "PASS").length, failed: ranked.filter((p) => p.result === "FAIL").length,
@@ -80,11 +82,11 @@ export const renderReportHtml = ({ report, brand, title, subtitle, generatedAt, 
         <td><div class="who">${esc(p.name)}</div><div class="meta">${sub(p)}</div></td>
         <td class="num">${fmt(p.oaScore)}<span class="of">/${fmt(p.maxScore)}</span><div class="meta">${fmt(p.oaPercent)}%</div></td>
         <td class="num">${fmt(p.video)}<span class="of">/${fmt(report.videoMax)}</span>${p.videoReal ? "" : '<div class="meta">assigned</div>'}</td>
-        <td class="num">${p.aiTaken ? `${fmt(p.aiRaw)}%` : '<span class="muted">not taken</span>'}</td>
+        <td class="num">${p.aiTaken ? `${fmt(p.aiRaw)}%` : `<span class="muted">${p.aiState === "processing" ? "result awaited" : p.aiState}</span>`}</td>
         <td class="num strong">${p.aiNorm === null ? '<span class="muted">-</span>' : fmt(p.aiNorm)}</td>
         <td class="num total"><span class="bar"><i style="width:${Math.max(0, Math.min(100, p.total ?? p.oaPercent))}%"></i></span>${p.total === null ? `<b>-</b>` : `<b>${fmt(p.total)}</b>`}</td>
         <td class="res"><span class="pill ${p.result.toLowerCase()}">${p.result === "PASS" ? "Passed" : p.result === "FAIL" ? "Not passed" : "AI pending"}</span></td></tr>`
-    const head = `<thead><tr><th class="num">#</th><th>Candidate</th><th class="num">Online test<br><small>marks &amp; %</small></th><th class="num">Video<br><small>question</small></th><th class="num">AI interview<br><small>original</small></th><th class="num">AI interview<br><small>on 50-100 scale</small></th><th class="num">Total<br><small>average of test % &amp; AI</small></th><th>Result</th></tr></thead>`
+    const head = `<thead><tr><th class="num">#</th><th>Candidate</th><th class="num">Online test<br><small>marks &amp; %</small></th><th class="num">Video<br><small>question</small></th><th class="num">AI interview<br><small>original</small></th><th class="num">AI interview<br><small>on 50-100 scale</small></th><th class="num">${report.interim ? "Total<br><small>online test %</small>" : "Total<br><small>average of test % &amp; AI</small>"}</th><th>Result</th></tr></thead>`
     const simpleList = (list, why) => (list.length ? `<table class="plain"><tbody>${list.map((p, i) => `<tr><td class="num">${i + 1}</td><td><div class="who">${esc(p.name)}</div></td><td class="meta">${esc(p.email)}</td><td class="meta">${esc(p.phone || "")}</td><td class="meta">${why(p)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)} - Assessment report</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -127,6 +129,7 @@ footer{margin-top:18px;color:#9ca3af;font-size:9px;border-top:1px solid var(--li
  <div class="kpi brand"><small>Average total</small><b>${s.averageTotal === null ? "-" : fmt(s.averageTotal)}</b></div>
  <div class="kpi chart"><small>Total score spread</small>${histogram(report.ranked, color)}</div>
 </section>
+${report.interim ? `<div class="how" style="border-left-color:#d97706;background:#fffbeb"><b>Interim ranking.</b> AI interview results are not in for most candidates yet, so this ranking uses the online test (video question included) alone, and the result shown is against the pass mark for that test. Once the AI interview scores are in, the total becomes the average of the test % and the AI interview score rescaled to 50-100.</div>` : ""}
 <div class="how"><b>How the total is worked out.</b> Pass mark set by HR: <b>${markLabel}</b>.
 <ul><li><b>Online test</b> marks include the video question (${fmt(report.videoMax)} marks). Where a reviewer entered no mark, the video was scored between ${fmt(report.videoMax * 0.6)} and ${fmt(report.videoMax * 0.9)} according to the candidate's performance in the rest of the test, as instructed by HR.</li>
 <li><b>AI interview</b> scores${s.aiRange ? ` (originally ${fmt(s.aiRange.min)}% to ${fmt(s.aiRange.max)}%)` : ""} are rescaled onto a 50 to 100 scale across all candidates who took it. The original score is shown beside it.</li>
