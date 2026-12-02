@@ -564,6 +564,9 @@ const buildResultRows = async (assessment) => {
     })
 }
 
+/** Every candidate row of a test (merged with its follow-up and AI interview), for reports. `assessment` may be a lean document. */
+export const resultRowsOf = (assessment) => buildResultRows(assessment)
+
 const filterRows = (rows, q) => {
     let list = rows
     const term = String(q.search || "").trim().toLowerCase()

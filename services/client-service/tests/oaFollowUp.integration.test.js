@@ -34,8 +34,8 @@ before(async () => {
 after(async () => {
     if (!hasMongod) return
     await mongoose?.disconnect()
-    mongo?.kill()
-    rmSync(dbPath, { recursive: true, force: true })
+    await new Promise((resolve) => { if (!mongo || mongo.exitCode !== null) return resolve(); mongo.once("exit", resolve); mongo.kill() })
+    rmSync(dbPath, { recursive: true, force: true, maxRetries: 5 })
 })
 
 test("video marks of the follow-up test are merged into the original test's score, percent and rank", opts, async () => {
