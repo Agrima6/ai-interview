@@ -64,7 +64,7 @@ function AiReport({ source, target, onClose }) {
  * Every candidate of one organization as a scorecard: their test score, their AI interview score and what happened to their invitation
  * email, with filters and sorting on all of it, and a way into the detailed score the organization itself sees.
  */
-export default function CandidateScorecard({ orgKey, period, product, source }) {
+export default function CandidateScorecard({ orgKey, period, product, source, drives = [], drive = '', onDrive = () => {} }) {
     const [search, setSearch] = useState(''); const [q, setQ] = useState('')
     const [f, setF] = useState({ mail: '', test: '', ai: '', billable: false })
     const [sort, setSort] = useState({ by: 'recent', order: 'desc' })
@@ -78,14 +78,14 @@ export default function CandidateScorecard({ orgKey, period, product, source }) 
     const onSort = (field) => { setSort((s) => ({ by: field, order: s.by === field && s.order === 'desc' ? 'asc' : 'desc' })); setPage(1) }
 
     const list = useQuery({
-        queryKey: ['billing', source.ns, 'people', orgKey, period.from, period.to, product, q, f, sort, page, pageSize],
-        queryFn: () => source.listLines(orgKey, { ...period, product, view: 'people', search: q, mail: f.mail, test: f.test, ai: f.ai, billable: f.billable ? '1' : '', sortBy: sort.by, order: sort.order, page, pageSize }),
+        queryKey: ['billing', source.ns, 'people', orgKey, period.from, period.to, product, q, f, drive, sort, page, pageSize],
+        queryFn: () => source.listLines(orgKey, { ...period, product, view: 'people', search: q, drive, mail: f.mail, test: f.test, ai: f.ai, billable: f.billable ? '1' : '', sortBy: sort.by, order: sort.order, page, pageSize }),
         placeholderData: keepPreviousData,
     })
     const s = list.data?.meta?.summary
     const items = list.data?.items || []
-    const filtered = Boolean(q || f.mail || f.test || f.ai || f.billable)
-    const reset = () => { setSearch(''); setQ(''); setF({ mail: '', test: '', ai: '', billable: false }); setSort({ by: 'recent', order: 'desc' }); setPage(1) }
+    const filtered = Boolean(q || drive || f.mail || f.test || f.ai || f.billable)
+    const reset = () => { onDrive(''); setSearch(''); setQ(''); setF({ mail: '', test: '', ai: '', billable: false }); setSort({ by: 'recent', order: 'desc' }); setPage(1) }
     const openTest = async (line) => { try { await source.prepareDetail?.() } catch { /* the drawer shows the error */ } setAttempt({ testId: line.testId, attemptId: line.attemptId }) }
 
     return (
@@ -103,6 +103,7 @@ export default function CandidateScorecard({ orgKey, period, product, source }) 
 
             <div className='flex flex-wrap items-center gap-2 mb-3'>
                 <SearchInput value={search} onChange={(e) => setSearch(e.target.value.slice(0, 80))} placeholder='Search name, email or drive' className='sm:w-60' />
+                {drives.length > 0 && <div className='w-full sm:w-64'><Select aria-label='Drive' value={drive} onChange={(e) => { onDrive(e.target.value); setPage(1) }} options={[{ value: '', label: 'All drives' }, ...drives.map((d) => ({ value: d.id, label: d.title }))]} /></div>}
                 <div className='w-40'><Select aria-label='Email' value={f.mail} onChange={(e) => set({ mail: e.target.value })} options={MAIL_OPTIONS.map(([value, label]) => ({ value, label }))} /></div>
                 <div className='w-40'><Select aria-label='Test' value={f.test} onChange={(e) => set({ test: e.target.value })} options={STAGE_OPTIONS('Test').map(([value, label]) => ({ value, label }))} /></div>
                 <div className='w-44'><Select aria-label='AI interview' value={f.ai} onChange={(e) => set({ ai: e.target.value })} options={STAGE_OPTIONS('AI interview').map(([value, label]) => ({ value, label }))} /></div>
