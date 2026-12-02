@@ -14,8 +14,9 @@ const DONE = ["COMPLETED", "SHORTLISTED", "REJECTED"]
 export const prepareAiReport = (candidates) => {
     const rows = candidates.map((c) => {
         const content = c.agentReport?.content || {}
-        const score = Number(c.aiScore) > 0 ? Number(c.aiScore) : Number.isFinite(Number(c.agentReport?.final_score)) && Number(c.agentReport.final_score) > 0 ? Number(c.agentReport.final_score) : null
-        return { ...c, content, competencies: c.agentReport?.competency_scores || {}, score, finished: DONE.includes(c.status) && (score !== null || Boolean(c.agentReport)) }
+        const insufficient = c.agentReport?.evaluation_status === "INSUFFICIENT_EVIDENCE"
+        const score = Number(c.aiScore) > 0 ? Number(c.aiScore) : Number.isFinite(Number(c.agentReport?.final_score)) && Number(c.agentReport.final_score) > 0 ? Number(c.agentReport.final_score) : insufficient ? 0 : null
+        return { ...c, insufficient, content, competencies: c.agentReport?.competency_scores || {}, score, finished: DONE.includes(c.status) && (score !== null || Boolean(c.agentReport)) }
     })
     const ranked = rows.filter((r) => r.finished).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name))
     ranked.forEach((r, i) => { r.rank = i > 0 && ranked[i - 1].score === r.score ? ranked[i - 1].rank : i + 1 })
@@ -28,7 +29,7 @@ export const renderAiReportHtml = ({ data, brand, title, generatedAt }) => {
     const color = /^#[0-9a-f]{6}$/i.test(brand.color || "") ? brand.color : "#B9141A"
     const s = data.summary
     const logo = brand.logoDataUri ? `<img class="logo" src="${brand.logoDataUri}" alt="">` : `<div class="logo mono">${esc(initials(brand.name))}</div>`
-    const rec = (r) => esc(String(r.content?.overall?.recommendation || "-").replace(/_/g, " "))
+    const rec = (r) => esc(String(r.content?.overall?.recommendation || (r.insufficient ? "no answers to evaluate" : "-")).replace(/_/g, " "))
     const questionHtml = (q, i) => {
         const c = q.content_score || {}; const sc = num(c.score)
         const answered = q.answered !== false && String(q.candidate_answer || "").trim()
