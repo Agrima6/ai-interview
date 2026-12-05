@@ -27,7 +27,9 @@ export const analyse = ({ rows, questions, sections, videoMax }) => {
         const attempted = rows.map((r) => r.answers?.[q.id]).filter((a) => a && String(a.a || "").trim()).length
         return { q, n: got.length, attempted, pct: got.length && q.marks ? r1((avg(got.map((a) => a.m)) / q.marks) * 100) : null }
     }).filter((x) => x.pct !== null)
-    const sectionStats = Object.entries(sections).map(([id, title]) => { const qs = qstats.filter((x) => x.q.sectionId === id); return { title, count: qs.length, pct: qs.length ? r1(avg(qs.map((x) => x.pct))) : null } }).filter((x) => x.pct !== null)
+    // Sections are grouped by name: a drive can hold several tests whose sections are called the same.
+    const byTitle = new Map(); for (const [id, title] of Object.entries(sections)) byTitle.set(title, [...(byTitle.get(title) || []), id])
+    const sectionStats = [...byTitle].map(([title, ids]) => { const qs = qstats.filter((x) => ids.includes(x.q.sectionId)); return { title, count: Math.round(qs.length / ids.length), pct: qs.length ? r1(avg(qs.map((x) => x.pct))) : null } }).filter((x) => x.pct !== null)
     const comp = {}; const recs = {}
     for (const r of rows) {
         const rep = r.ai?.agentReport
