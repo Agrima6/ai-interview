@@ -14,6 +14,20 @@ const median = (xs) => { if (!xs.length) return 0; const s = [...xs].sort((a, b)
 const band = (v) => (v >= 70 ? "strong" : v >= 50 ? "adequate" : "weak")
 const list = (items) => (Array.isArray(items) && items.length ? `<ul>${items.map((i) => `<li>${esc(typeof i === "string" ? i : i?.text || JSON.stringify(i))}</li>`).join("")}</ul>` : "")
 
+/**
+ * How the group did in each section: the average, over candidates, of the share of that section's marks they earned. Sections are
+ * grouped by name, since a drive can hold several tests whose sections are called the same; the video question is scored apart.
+ */
+export const sectionAverages = ({ rows, questions, sections, people }) => {
+    const byTitle = new Map(); for (const [id, title] of Object.entries(sections)) byTitle.set(title, [...(byTitle.get(title) || []), id])
+    return [...byTitle].map(([title, ids]) => {
+        const perTest = ids.map((id) => Object.values(questions).filter((q) => q.sectionId === id && q.type !== "VIDEO"))
+        const qs = perTest.flat()
+        const per = people.map((p) => { const r = rows.find((x) => x.email === p.email); const sat = qs.filter((q) => r?.answers?.[q.id] && r.answers[q.id].m !== null && r.answers[q.id].m !== undefined); const max = sat.reduce((t, q) => t + q.marks, 0); return max ? (sat.reduce((t, q) => t + r.answers[q.id].m, 0) / max) * 100 : null }).filter((x) => x !== null)
+        return { title, count: [...new Set(perTest.map((x) => x.length).filter(Boolean))].sort((a, b) => a - b).join(" or "), pct: per.length ? r1(avg(per)) : null }
+    }).filter((x) => x.count && x.pct !== null)
+}
+
 export const analyse = ({ rows, questions, sections, videoMax }) => {
     const report = computeReport({ rows, videoMax })
     const people = report.ranked
@@ -27,9 +41,7 @@ export const analyse = ({ rows, questions, sections, videoMax }) => {
         const attempted = rows.map((r) => r.answers?.[q.id]).filter((a) => a && String(a.a || "").trim()).length
         return { q, n: got.length, attempted, pct: got.length && q.marks ? r1((avg(got.map((a) => a.m)) / q.marks) * 100) : null }
     }).filter((x) => x.pct !== null)
-    // Sections are grouped by name: a drive can hold several tests whose sections are called the same.
-    const byTitle = new Map(); for (const [id, title] of Object.entries(sections)) byTitle.set(title, [...(byTitle.get(title) || []), id])
-    const sectionStats = [...byTitle].map(([title, ids]) => { const qs = qstats.filter((x) => ids.includes(x.q.sectionId)); return { title, count: Math.round(qs.length / ids.length), pct: qs.length ? r1(avg(qs.map((x) => x.pct))) : null } }).filter((x) => x.pct !== null)
+    const sectionStats = sectionAverages({ rows, questions, sections, people })
     const comp = {}; const recs = {}
     for (const r of rows) {
         const rep = r.ai?.agentReport

@@ -3,6 +3,7 @@
  * Rendering only; the scoring is utils/driveReport.js in "oa" mode, and its rules are printed on the page.
  */
 import { computeReport } from "./driveReport.js"
+import { sectionAverages } from "./combinedReport.js"
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
 const initials = (name) => String(name || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()
@@ -21,13 +22,7 @@ export const renderSummaryHtml = ({ data, brand, title, generatedAt }) => {
     const top = Math.max(1, ...bins)
     const hist = `<svg viewBox="0 0 400 120" class="hist">${bins.map((n, i) => { const h = Math.round((n / top) * 78); return `<rect x="${i * 40 + 6}" y="${92 - h}" width="28" height="${h}" rx="3" fill="${color}" opacity="${n ? 0.9 : 0.12}"/>${n ? `<text x="${i * 40 + 20}" y="${87 - h}" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">${n}</text>` : ""}<text x="${i * 40 + 20}" y="108" text-anchor="middle" font-size="9" fill="#6b7280">${i * 10}-${i * 10 + 9}</text>` }).join("")}</svg>`
     // how the group did in each section of the test (the video question is scored apart)
-    // Sections are grouped by name: a drive can hold several tests whose sections are called the same.
-    const byTitle = new Map(); for (const [id, name] of Object.entries(data.sections)) byTitle.set(name, [...(byTitle.get(name) || []), id])
-    const secStats = [...byTitle].map(([name, ids]) => {
-        const qs = Object.values(data.questions).filter((q) => ids.includes(q.sectionId) && q.type !== "VIDEO")
-        const per = people.map((p) => { const r = data.rows.find((x) => x.email === p.email); const sat = qs.filter((q) => r?.answers?.[q.id] && r.answers[q.id].m !== null && r.answers[q.id].m !== undefined); const max = sat.reduce((t, q) => t + q.marks, 0); return max ? (sat.reduce((t, q) => t + r.answers[q.id].m, 0) / max) * 100 : null }).filter((x) => x !== null)
-        return { name, count: Math.round(qs.length / ids.length), pct: per.length ? r1(avg(per)) : null }
-    }).filter((x) => x.count && x.pct !== null)
+    const secStats = sectionAverages({ rows: data.rows, questions: data.questions, sections: data.sections, people }).map((x) => ({ ...x, name: x.title }))
     const avgVideo = avg(people.map((p) => (p.video / report.videoMax) * 100))
     const passRate = s.appeared ? Math.round((s.passed / s.appeared) * 100) : 0
     const attendance = s.invited ? Math.round((s.appeared / s.invited) * 100) : 0
