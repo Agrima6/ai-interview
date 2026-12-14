@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, FileText, FileUp, Lock, Sparkles, Upload, X } from 'lucide-react'
+import { AlertCircle, Check, Eye, FileText, FileUp, Lock, RefreshCw, Sparkles, Trash2, Upload, X } from 'lucide-react'
 import { ACCEPT, analyze, extractFile, SAMPLES } from '../../utils/ats'
 import ResultsPanel from './ResultsPanel'
 
@@ -7,25 +7,32 @@ const STEPS = ['Reading your resume', 'Finding sections, dates and contact detai
 const words = (t) => (String(t).match(/\S+/g) || []).length
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 
-function Drop({ label, hint, file, busy, onFile, onClear, id }) {
+function Drop({ label, hint, file, busy, onFile, onClear, onPreview, id }) {
     const [over, setOver] = useState(false)
     const input = useRef(null)
     const take = (list) => { const f = list?.[0]; if (f) onFile(f) }
     if (file) {
         const m = file.meta || {}
         return (
-            <div className="at-file">
-                <span className="ic"><FileText size={22} aria-hidden="true" /></span>
-                <div style={{ minWidth: 0 }}>
-                    <b>{file.name}</b>
-                    <small>{words(file.text)} words read{m.pages ? ` from ${m.pages} page${m.pages > 1 ? 's' : ''}` : ''}</small>
-                    <div className="at-tags">
-                        <span className="at-tag ok">Text readable</span>
-                        {m.columns && <span className="at-tag warn">Columns detected</span>}
-                        {m.tables && <span className="at-tag warn">Tables</span>}
+            <div className="at-file-wrap">
+                <div className="at-file">
+                    <span className="ic"><FileText size={22} aria-hidden="true" /></span>
+                    <div style={{ minWidth: 0 }}>
+                        <b>{file.name}</b>
+                        <small>{words(file.text)} words read{m.pages ? ` from ${m.pages} page${m.pages > 1 ? 's' : ''}` : ''} - {fmtSize(m.size || 0)}</small>
+                        <div className="at-tags">
+                            {words(file.text) >= 60 ? <span className="at-tag ok">Text readable</span> : <span className="at-tag warn">Almost no text: scanned or image-only?</span>}
+                            {m.columns && <span className="at-tag warn">Columns detected</span>}
+                            {m.tables && <span className="at-tag warn">Tables</span>}
+                        </div>
                     </div>
                 </div>
-                <button type="button" className="at-link" style={{ marginLeft: 'auto' }} onClick={onClear} aria-label={`Remove ${file.name}`}><X size={18} aria-hidden="true" /></button>
+                <div className="at-fileacts">
+                    <button type="button" className="at-ghost" onClick={onPreview}><Eye size={16} aria-hidden="true" />Preview</button>
+                    <button type="button" className="at-ghost" onClick={() => input.current?.click()}><RefreshCw size={16} aria-hidden="true" />Change file</button>
+                    <button type="button" className="at-ghost" onClick={onClear}><Trash2 size={16} aria-hidden="true" />Remove</button>
+                    <input ref={input} id={id} type="file" accept={ACCEPT} hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} />
+                </div>
             </div>
         )
     }
@@ -37,6 +44,50 @@ function Drop({ label, hint, file, busy, onFile, onClear, id }) {
             <strong>{busy ? 'Reading the file...' : label}</strong>
             <span>{hint}</span>
             <input ref={input} id={id} type="file" accept={ACCEPT} hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} />
+        </div>
+    )
+}
+
+
+// A look at the file as uploaded, and at the text a system reads out of it, so the person can see what the checker is scoring.
+function Preview({ file, onClose }) {
+    const [tab, setTab] = useState(file.file?.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? 'original' : 'text')
+    const [url, setUrl] = useState('')
+    const closeRef = useRef(null)
+    const isPdf = /\.pdf$/i.test(file.name) || file.file?.type === 'application/pdf'
+    useEffect(() => {
+        if (!isPdf || !file.file) return undefined
+        const u = URL.createObjectURL(file.file); setUrl(u)
+        return () => URL.revokeObjectURL(u)
+    }, [file, isPdf])
+    useEffect(() => {
+        const prev = document.activeElement
+        closeRef.current?.focus()
+        const key = (e) => { if (e.key === 'Escape') onClose() }
+        document.addEventListener('keydown', key)
+        const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden'
+        return () => { document.removeEventListener('keydown', key); document.body.style.overflow = overflow; prev?.focus?.() }
+    }, [onClose])
+    return (
+        <div className="at-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+            <div className="at-dialog" role="dialog" aria-modal="true" aria-label={`Preview of ${file.name}`}>
+                <div className="at-dhead">
+                    <div style={{ minWidth: 0 }}><b>{file.name}</b><small>{words(file.text)} words read</small></div>
+                    <div className="seg" role="tablist" aria-label="Preview">
+                        {isPdf && <button type="button" role="tab" aria-pressed={tab === 'original'} onClick={() => setTab('original')}>Your file</button>}
+                        <button type="button" role="tab" aria-pressed={tab === 'text'} onClick={() => setTab('text')}>What a system reads</button>
+                    </div>
+                    <button ref={closeRef} type="button" className="at-ghost" style={{ padding: '8px 14px', minHeight: 40 }} onClick={onClose} aria-label="Close preview"><X size={18} aria-hidden="true" /></button>
+                </div>
+                <div className="at-dbody">
+                    {tab === 'original' && isPdf ? (url ? <iframe title="Resume preview" src={url} /> : <p className="sub">Loading...</p>) : (
+                        <>
+                            <p className="at-dnote">This is the plain text taken from your file, in reading order. If it looks jumbled or has gaps, a recruiter's system sees the same.{file.meta?.columns ? ' Your page is in columns, so the order may differ from how it looks.' : ''}</p>
+                            <pre>{file.text}</pre>
+                        </>
+                    )}
+                </div>
+            </div>
         </div>
     )
 }
@@ -54,12 +105,13 @@ export default function CheckerSection() {
     const top = useRef(null)
     const out = useRef(null)
     const jobInput = useRef(null)
+    const [previewing, setPreviewing] = useState(false)
 
     const readFile = useCallback(async (file, kind) => {
         setError(''); setBusy((b) => ({ ...b, [kind]: true }))
         try {
             const r = await extractFile(file)
-            if (kind === 'resume') { setResume({ name: r.fileName, text: r.text, meta: r.meta }); setPasteResume(false) }
+            if (kind === 'resume') { setResume({ name: r.fileName, text: r.text, meta: r.meta, file: r.file }); setPasteResume(false) }
             else setJobText(r.text)
         } catch (e) { setError(e.message || 'That file could not be read.') } finally { setBusy((b) => ({ ...b, [kind]: false })) }
     }, [])
@@ -91,7 +143,7 @@ export default function CheckerSection() {
                 <div className="at-card" data-rv="0">
                     <div className="at-step"><i>1</i><h3>Your resume</h3><small>PDF, DOCX or TXT</small></div>
                     {!pasteResume ? (
-                        <Drop id="ats-resume" label="Drop your resume here" hint="or click to choose a file. It is read on your device." file={resume} busy={busy.resume} onFile={(f) => readFile(f, 'resume')} onClear={() => setResume(null)} />
+                        <Drop id="ats-resume" label="Drop your resume here" hint="or click to choose a file. It is read on your device." file={resume} busy={busy.resume} onFile={(f) => readFile(f, 'resume')} onClear={() => setResume(null)} onPreview={() => setPreviewing(true)} />
                     ) : (
                         <textarea className="at-ta" aria-label="Resume text" placeholder="Paste your resume text here" value={resumeText} onChange={(e) => setResumeText(e.target.value)} />
                     )}
@@ -130,6 +182,7 @@ export default function CheckerSection() {
                     <ul>{STEPS.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'on' : ''}><span className="dot">{i < step && <Check size={13} aria-hidden="true" />}</span>{s}</li>)}</ul>
                 </div>
             )}
+            {previewing && resume && <Preview file={resume} onClose={() => setPreviewing(false)} />}
             <div ref={out}>{phase === 'done' && result && <ResultsPanel result={result} onReset={reset} />}</div>
         </div>
     )

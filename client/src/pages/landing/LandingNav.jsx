@@ -1,34 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, FileSearch, Gauge, HelpCircle } from 'lucide-react'
 import { IMG } from './landingAssets'
 
 // The public site header, shared by the front page and the ATS Pro page. On the front page its links jump to sections of the
 // page; anywhere else they go back to the front page at that section.
-const ATS_MENU = [
-    { to: '/ats-pro#checker', icon: FileSearch, title: 'ATS Resume Checker', desc: 'Score your resume against any job description' },
-    { to: '/ats-pro#how', icon: Gauge, title: 'How the score works', desc: 'What is read, matched and scored' },
-    { to: '/ats-pro#faq', icon: HelpCircle, title: 'ATS questions', desc: 'Myths, tips and straight answers' },
-]
 const LINKS = [['about', 'About'], ['product', 'Product'], ['how', 'How it works'], ['who', 'Solutions']]
 
 export default function LandingNav({ home = false }) {
     const [menuOpen, setMenuOpen] = useState(false)
-    const [atsOpen, setAtsOpen] = useState(false)
-    const wrap = useRef(null)
     const { pathname, hash } = useLocation()
     const onAts = pathname.startsWith('/ats-pro')
     const href = (id) => (home ? `#${id}` : `/#${id}`)
 
-    useEffect(() => { setAtsOpen(false); setMenuOpen(false) }, [pathname, hash])
-    useEffect(() => {
-        if (!atsOpen) return undefined
-        const away = (e) => { if (!wrap.current?.contains(e.target)) setAtsOpen(false) }
-        const esc = (e) => { if (e.key === 'Escape') setAtsOpen(false) }
-        document.addEventListener('mousedown', away)
-        document.addEventListener('keydown', esc)
-        return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
-    }, [atsOpen])
+    useEffect(() => { setMenuOpen(false) }, [pathname, hash])
 
     const link = (id, label) => (home ? <a key={id} className="navlink" href={href(id)}>{label}</a> : <Link key={id} className="navlink" to={href(id)}>{label}</Link>)
 
@@ -42,21 +26,7 @@ export default function LandingNav({ home = false }) {
 
                 <nav className="navmid" aria-label="Main" style={{ display: 'flex', gap: 28, fontSize: 15, alignItems: 'center' }}>
                     {link(LINKS[0][0], LINKS[0][1])}
-                    <div className="atsnav" ref={wrap}>
-                        <button type="button" className={`atsbtn${onAts ? ' on' : ''}`} aria-haspopup="true" aria-expanded={atsOpen} onClick={() => setAtsOpen((o) => !o)}>
-                            <span>ATS Pro</span><span className="atsnew">New</span><ChevronDown size={15} aria-hidden="true" className="atschev" />
-                        </button>
-                        {atsOpen && (
-                            <div className="atsmenu" role="menu" aria-label="ATS Pro">
-                                {ATS_MENU.map(({ to, icon: Icon, title, desc }) => (
-                                    <Link key={to} to={to} role="menuitem" className="atsitem" onClick={() => setAtsOpen(false)}>
-                                        <span className="atsico"><Icon size={18} aria-hidden="true" /></span>
-                                        <span><strong>{title}</strong><small>{desc}</small></span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <Link to="/ats-pro" className={`atsbtn${onAts ? ' on' : ''}`} aria-current={onAts ? 'page' : undefined} style={{ textDecoration: 'none' }}><span>ATS Pro</span><span className="atsnew">New</span></Link>
                     {LINKS.slice(1).map(([id, label]) => link(id, label))}
                 </nav>
 
