@@ -12,8 +12,10 @@ let pdfjsPromise
 const loadPdfjs = () => {
     if (!pdfjsPromise) {
         pdfjsPromise = (async () => {
-            const [lib, worker] = await Promise.all([import('pdfjs-dist/build/pdf.mjs'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
-            lib.GlobalWorkerOptions.workerSrc = worker.default
+            // The worker is bundled as an ordinary script (?worker) rather than loaded by address: some servers do not send .mjs files with a
+            // JavaScript content type, and then the browser refuses to run them ("Setting up fake worker failed").
+            const [lib, worker] = await Promise.all([import('pdfjs-dist/build/pdf.mjs'), import('pdfjs-dist/build/pdf.worker.min.mjs?worker')])
+            lib.GlobalWorkerOptions.workerPort = new worker.default()
             return lib
         })()
     }
@@ -128,5 +130,5 @@ export async function extractFile(file) {
         if (error?.name === 'PasswordException') throw new Error('This PDF is password protected. Remove the password and try again.')
         throw error instanceof Error ? error : new Error('The file could not be read.')
     }
-    return { text: normalizeText(result.text), meta: { ...result.meta, fileName: file.name, size: file.size }, fileName: file.name }
+    return { text: normalizeText(result.text), meta: { ...result.meta, fileName: file.name, size: file.size }, fileName: file.name, file }
 }
