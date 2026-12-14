@@ -20,7 +20,7 @@ function Drop({ label, hint, file, busy, onFile, onClear, id }) {
                     <b>{file.name}</b>
                     <small>{words(file.text)} words read{m.pages ? ` from ${m.pages} page${m.pages > 1 ? 's' : ''}` : ''}</small>
                     <div className="at-tags">
-                        <span className="at-tag ok">Text readable</span>
+                        {words(file.text) >= 60 ? <span className="at-tag ok">Text readable</span> : <span className="at-tag warn">Almost no text: scanned or image-only?</span>}
                         {m.columns && <span className="at-tag warn">Columns detected</span>}
                         {m.tables && <span className="at-tag warn">Tables</span>}
                     </div>

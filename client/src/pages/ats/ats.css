@@ -358,3 +358,5 @@
   .wiq-ats .rs-panel[hidden]{display:block !important}
   .wiq-ats .rs-panel{break-inside:avoid;margin-top:12px}
 }
+.wiq-ats .kw .why{text-align:left}.wiq-ats .pn,.wiq-ats .rs-panel{text-align:left}
+.wiq-ats section[id]{scroll-margin-top:68px}
