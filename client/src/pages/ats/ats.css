@@ -28,7 +28,7 @@
 .wiq-ats .at-hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFF7F5 0%,#fff 100%)}
 .wiq-ats .at-glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
 .wiq-ats .at-dots{position:absolute;inset:0;background-image:radial-gradient(rgba(163,18,58,.14) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse at 70% 40%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 70% 40%,#000 20%,transparent 70%);pointer-events:none}
-.wiq-ats .at-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:56px;align-items:center;padding:72px 0 88px}
+.wiq-ats .at-wrap.at-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:56px;align-items:center;padding-block:72px 88px}
 .wiq-ats .at-h1{font-size:clamp(40px,5.6vw,68px);font-weight:700;letter-spacing:-.045em;line-height:1.05;margin-top:24px}
 .wiq-ats .at-hero .at-lead{margin-top:22px}
 .wiq-ats .at-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
@@ -124,11 +124,11 @@
 .wiq-ats .rs{margin-top:34px;scroll-margin-top:90px}
 .wiq-ats .rs-top{display:grid;grid-template-columns:auto 1fr;gap:38px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:34px;box-shadow:0 30px 80px -40px rgba(163,18,58,.35);position:relative;overflow:hidden}
 .wiq-ats .rs-top::before{content:"";position:absolute;right:-120px;top:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,148,102,.22),transparent 70%);pointer-events:none}
-.wiq-ats .ring{position:relative;flex:0 0 auto}
-.wiq-ats .ring svg{transform:rotate(-90deg);display:block}
-.wiq-ats .ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.wiq-ats .ring-in b{font-weight:800;letter-spacing:-.05em;line-height:1}
-.wiq-ats .ring-in small{font-size:12px;color:var(--soft);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.wiq-ats .atring{position:relative;flex:0 0 auto}
+.wiq-ats .atring svg{transform:rotate(-90deg);display:block}
+.wiq-ats .atring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.wiq-ats .atring-in b{font-weight:800;letter-spacing:-.05em;line-height:1}
+.wiq-ats .atring-in small{font-size:12px;color:var(--soft);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
 .wiq-ats .rs-grade{display:inline-flex;align-items:center;gap:8px;font-weight:750;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:6px 14px;border-radius:999px}
 .wiq-ats .rs-title{font-size:clamp(24px,3vw,34px);font-weight:700;margin-top:12px}
 .wiq-ats .rs-note{color:var(--muted);margin-top:8px;font-size:16px;max-width:620px}
@@ -312,7 +312,7 @@
 .wiq-ats.rv-ready [data-rv]{opacity:0;transform:translateY(28px)}
 
 @media (max-width:1040px){
-  .wiq-ats .at-hero-in{grid-template-columns:1fr;gap:34px;padding:44px 0 56px}
+  .wiq-ats .at-wrap.at-hero-in{grid-template-columns:1fr;gap:34px;padding-block:44px 56px}
   .wiq-ats .hv{min-height:520px;max-width:560px;margin:0 auto;width:100%}
   .wiq-ats .how-grid{grid-template-columns:1fr;gap:34px}
   .wiq-ats .how-pin{min-height:0;padding:72px 0}

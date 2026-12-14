@@ -31,13 +31,13 @@ export function ScoreRing({ value, size = 190, stroke = 14, label = 'out of 100'
     const tone = color || toneFor(value).c
     const shown = useCountUp(value, { run: go })
     return (
-        <div className="ring" style={{ width: size, height: size }} role="img" aria-label={`Score ${value} out of 100`}>
+        <div className="atring" style={{ width: size, height: size }} role="img" aria-label={`Score ${value} out of 100`}>
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
                 <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#F3E8EB" strokeWidth={stroke} />
                 <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c}
                     strokeDashoffset={go ? c * (1 - value / 100) : c} style={{ transition: 'stroke-dashoffset 1.5s cubic-bezier(.2,.8,.2,1)' }} />
             </svg>
-            <div className="ring-in"><b style={{ fontSize: big, color: tone }}>{shown}</b><small>{label}</small></div>
+            <div className="atring-in"><b style={{ fontSize: big, color: tone }}>{shown}</b><small>{label}</small></div>
         </div>
     )
 }

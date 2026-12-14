@@ -70,7 +70,12 @@ export default function HowItWorks() {
             const id = setInterval(() => setActive((a) => (a + 1) % SCENES.length), 4800)
             return () => clearInterval(id)
         })
-        return () => mm.revert()
+        // The checker above grows and shrinks (results appear, tabs change), which moves everything below it, so the pin is measured again.
+        const above = document.getElementById('checker')
+        let timer
+        const ro = above && 'ResizeObserver' in window ? new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => ScrollTrigger.refresh(), 180) }) : null
+        ro?.observe(above)
+        return () => { clearTimeout(timer); ro?.disconnect(); mm.revert() }
     }, [])
 
     return (
