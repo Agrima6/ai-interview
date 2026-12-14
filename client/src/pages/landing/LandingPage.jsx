@@ -5,6 +5,7 @@ import './landing.css'
 import { IMG, VIDEO } from './landingAssets'
 import { ReportMock, RankingMock } from './LandingMocks'
 import { submitPlatformEnquiry } from '../../api/enquiriesApi'
+import LandingNav from './LandingNav'
 
 // The redesigned WorkmateIQ front page. The layout, copy, motion and colours come from the design export
 // ("WorkmateIQ Redesign"); the data below drives its interactive parts (product tour, step cards, audience
@@ -81,7 +82,6 @@ const JOURNEY = [
 export default function LandingPage() {
     const [tab, setTab] = useState(0)
     const [audIndex, setAudIndex] = useState(0)
-    const [menuOpen, setMenuOpen] = useState(false)
     const [kind, setKind] = useState('ORGANIZATION')
     const [form, setForm] = useState({ name: '', email: '', org: '', message: '' })
     const [status, setStatus] = useState('idle')   // idle | sending | done | error
@@ -151,48 +151,7 @@ export default function LandingPage() {
 <div className="wiq-landing" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", color: "#1F1417", background: "#FFFFFF", width: "100%", fontSize: "16px", lineHeight: "1.6", overflowX: "clip", fontWeight: "400" }}>
 {/* NAV */}
 
-<header style={{ position: "sticky", top: "0", zIndex: "60", background: "rgba(255,255,255,0.82)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid #F3E8EB" }}>
-<div className="prog" style={{ position: "absolute", left: "0", right: "0", bottom: "-1px", height: "2px", background: "linear-gradient(90deg, #A3123A, #E94B6A, #FF9466)", transformOrigin: "left", transform: "scaleX(0)" }}></div>
-
-<div className="pad" style={{ maxWidth: "1320px", margin: "0 auto", padding: "12px 40px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px" }}>
-<a href="#top" style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none", color: "#1F1417", minHeight: "44px" }}>
-<img src={IMG.logo} alt="" style={{ width: "38px", height: "38px", borderRadius: "50%" }} />
-<span style={{ fontWeight: "700", fontSize: "20px", letterSpacing: "-0.02em" }}>{"WorkmateIQ"}</span>
-</a>
-
-<nav className="navmid" aria-label="Main" style={{ display: "flex", gap: "32px", fontSize: "15px" }}>
-<a className="navlink" href="#about">{"About"}</a>
-
-<a className="navlink" href="#product">{"Product"}</a>
-
-<a className="navlink" href="#how">{"How it works"}</a>
-
-<a className="navlink" href="#who">{"Solutions"}</a>
-
-
-</nav>
-
-<div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-<Link to="/login" className="hidesm" style={{ textDecoration: "none", fontSize: "15px", fontWeight: "500", color: "#1F1417", padding: "11px 14px", minHeight: "44px", display: "inline-flex", alignItems: "center" }}>{"Log in"}</Link>
-
-<Link to="/register" className="btn gb hidesm" style={{ textDecoration: "none", fontSize: "15px", fontWeight: "600", padding: "11px 20px", minHeight: "44px", display: "inline-flex", alignItems: "center", gap: "8px", color: "#FFFFFF", borderRadius: "999px" }}>{"Join now "}
-<span className="arr">{"→"}</span>
-</Link>
-<button type="button" className="mbtn" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="wl-mobile-menu" onClick={() => setMenuOpen((o) => !o)}>
-<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F1417" strokeWidth="2" strokeLinecap="round">{menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
-</button>
-</div>
-</div>
-{menuOpen && (
-<nav id="wl-mobile-menu" className="mpanel" aria-label="Mobile">
-<a href="#about" onClick={() => setMenuOpen(false)}>{"About"}</a>
-<a href="#product" onClick={() => setMenuOpen(false)}>{"Product"}</a>
-<a href="#how" onClick={() => setMenuOpen(false)}>{"How it works"}</a>
-<a href="#who" onClick={() => setMenuOpen(false)}>{"Solutions"}</a>
-
-<Link to="/login" onClick={() => setMenuOpen(false)}>{"Log in"}</Link>
-</nav>)}
-</header>
+<LandingNav home />
 
 {/* HERO */}
 
