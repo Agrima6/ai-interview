@@ -61,6 +61,7 @@ const TemplateBuilder = lazy(() => import('./pages/admin/TemplateBuilder'))
 const InviteCandidates = lazy(() => import('./pages/admin/InviteCandidates'))
 const InviteLanding = lazy(() => import('./pages/InviteLanding'))
 const WHome = lazy(() => import('./pages/workmate/WHome'))
+const ATSProPage = lazy(() => import('./pages/ats/ATSProPage'))
 const LandingPage = lazy(() => import('./pages/landing/LandingPage'))
 const HeroGsapExperiment = lazy(() => import('./pages/workmate/HeroGsapExperiment'))
 const HeroDotsExperiment = lazy(() => import('./pages/workmate/HeroDotsExperiment'))
@@ -133,6 +134,7 @@ function App() {
       <Route path='/' element={<RedirectIfAuthenticated><LandingPage/></RedirectIfAuthenticated>}/>
       <Route path='/welcome' element={<LandingPage/>}/>
       <Route path='/welcome-classic' element={<WHome/>}/>
+      <Route path='/ats-pro' element={<ATSProPage/>}/>
       {/* The public pricing page is removed; old links go to the home page. */}
       <Route path='/plans' element={<Navigate to='/' replace/>}/>
       <Route path='/hero-minimal' element={<WorkmateLayout showCursorSpotlight={false}><HeroMinimalExperiment/></WorkmateLayout>}/>

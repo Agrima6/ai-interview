@@ -438,3 +438,20 @@
   .wiq-landing #who .landing-audience-cta{font-size:13px;padding:10px 16px !important;min-height:42px}
   .wiq-landing .landing-step-pip{width:clamp(78px,26vw,106px) !important;aspect-ratio:15 / 11}
 }
+
+/* ATS Pro item in the header: a pill with a NEW badge that opens a small menu */
+.wiq-landing .atsnav{position:relative}
+.wiq-landing .atsbtn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:inherit;font-weight:600;color:#A3123A;background:#FDEBEF;padding:8px 12px 8px 16px;border-radius:12px;transition:background .25s ease,transform .25s ease;min-height:40px}
+.wiq-landing .atsbtn:hover,.wiq-landing .atsbtn.on{background:#FADCE3}
+.wiq-landing .atsbtn:focus-visible{outline:2px solid #A3123A;outline-offset:2px}
+.wiq-landing .atsnew{background:#A3123A;color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:7px;line-height:1}
+.wiq-landing .atschev{transition:transform .25s ease}
+.wiq-landing .atsbtn[aria-expanded="true"] .atschev{transform:rotate(180deg)}
+.wiq-landing .atsmenu{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:340px;background:#fff;border:1px solid #F3E8EB;border-radius:18px;padding:8px;box-shadow:0 24px 60px -20px rgba(31,20,23,.28);animation:wl-menu .22s cubic-bezier(.2,.8,.2,1);z-index:70}
+@keyframes wl-menu{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+.wiq-landing .atsitem{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;text-decoration:none;color:#1F1417;transition:background .2s ease}
+.wiq-landing .atsitem:hover,.wiq-landing .atsitem:focus-visible{background:#FFF1F3;color:#1F1417}
+.wiq-landing .atsitem strong{display:block;font-size:14.5px;font-weight:650}
+.wiq-landing .atsitem small{display:block;color:#6B5A60;font-size:13px;line-height:1.4;margin-top:2px}
+.wiq-landing .atsico{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#A3123A,#E94B6A);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.wiq-landing .mpanel .mats{display:flex;align-items:center;gap:10px;color:#A3123A;font-weight:650}
