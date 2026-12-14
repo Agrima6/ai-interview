@@ -455,3 +455,4 @@
 .wiq-landing .atsitem small{display:block;color:#6B5A60;font-size:13px;line-height:1.4;margin-top:2px}
 .wiq-landing .atsico{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#A3123A,#E94B6A);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .wiq-landing .mpanel .mats{display:flex;align-items:center;gap:10px;color:#A3123A;font-weight:650}
+.wiq-landing .navmid a,.wiq-landing .atsbtn{white-space:nowrap}
