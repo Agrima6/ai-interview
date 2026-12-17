@@ -1,5 +1,6 @@
 import * as enquiryRepo from "../repositories/enquiry.repository.js"
 import { ApiError } from "../utils/response.js"
+import { notifyNewEnquiry } from "./enquiry.notify.js"
 
 const view = (e) => ({
     id: String(e._id),
@@ -21,6 +22,7 @@ const view = (e) => ({
 export const submit = async ({ name, type, email, phone, message }) => {
     if (!name || !email || !message) throw new ApiError(400, "VALIDATION_FAILED", "Name, email and message are required.")
     const enquiry = await enquiryRepo.create({ name, type: type || "OTHER", email, phone, message })
+    notifyNewEnquiry(enquiry)       // not awaited: the visitor gets their answer straight away
     return view(enquiry)
 }
 

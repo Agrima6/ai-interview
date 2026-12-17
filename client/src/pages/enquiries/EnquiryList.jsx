@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react'
-import { Phone } from 'lucide-react'
+import { Eye, Mail, Phone } from 'lucide-react'
 import AdminShell from '../../components/layout/AdminShell'
 import DataTable from '../../components/tables/DataTable'
-import { Badge, Select, Button, SearchInput, Modal, Input, Textarea, useToast } from '../../components/ui'
+import { Badge, Select, Button, SearchInput, Modal, Drawer, Input, Textarea, useToast } from '../../components/ui'
 import { usePermission } from '../../hooks/useAuth.jsx'
 import { actionPermissions } from '../../permissions/actionPermissions'
 import { listEnquiries, updateEnquiry, callEnquiry } from '../../api/enquiriesApi'
 
 const STATUS_TONE = { NEW: 'brand', CONTACTED: 'warning', IN_PROGRESS: 'warning', PENDING: 'neutral', COMPLETED: 'success' }
 const STATUSES = ['NEW', 'CONTACTED', 'IN_PROGRESS', 'PENDING', 'COMPLETED']
+
+const when = (d, withTime = true) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}) }) : '-')
+const TYPE_LABEL = { ORGANIZATION: 'Company / organization', COLLEGE: 'College / institution', CANDIDATE: 'Candidate', OTHER: 'Other' }
+const stop = (e) => e.stopPropagation()
 
 const blankCallForm = () => ({ status: 'CONTACTED', durationSec: '', notes: '', nextFollowUpAt: '' })
 
@@ -28,6 +32,7 @@ function EnquiryList() {
     const [loadingMore, setLoadingMore] = useState(false)
     const [busyId, setBusyId] = useState(null)
 
+    const [open, setOpen] = useState(null)                 // the enquiry shown in full
     const [callTarget, setCallTarget] = useState(null)
     const [callForm, setCallForm] = useState(blankCallForm())
     const [callSubmitting, setCallSubmitting] = useState(false)
@@ -85,7 +90,10 @@ function EnquiryList() {
         }
     }
 
+    const current = open ? rows.find((r) => r.id === open.id) || open : null
+
     const columns = [
+        { key: 'createdAt', label: 'Received', render: (r) => <div><p>{when(r.createdAt, false)}</p><p className='text-text-secondary text-[12px]'>{new Date(r.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</p></div> },
         { key: 'name', label: 'Name' },
         { key: 'type', label: 'Type', render: (r) => <Badge>{r.type}</Badge> },
         { key: 'email', label: 'Contact', render: (r) => <div><p>{r.email}</p>{r.phone && <p className='text-text-secondary'>{r.phone}</p>}</div> },
@@ -93,19 +101,24 @@ function EnquiryList() {
         {
             key: 'status', label: 'Status', render: (r) => (
                 canUpdate ? (
-                    <Select value={r.status} disabled={busyId === r.id} onChange={(e) => changeStatus(r.id, e.target.value)} className='!py-1.5 !text-[12.5px] w-[150px]'>
-                        {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-                    </Select>
+                    <div onClick={stop}>
+                        <Select value={r.status} disabled={busyId === r.id} onChange={(e) => changeStatus(r.id, e.target.value)} className='!py-1.5 !text-[12.5px] w-[150px]' aria-label={`Status of ${r.name}`}>
+                            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                        </Select>
+                    </div>
                 ) : <Badge variant={STATUS_TONE[r.status]}>{r.status.replace(/_/g, ' ')}</Badge>
             ),
         },
         {
             key: 'actions', label: '', render: (r) => (
-                canCall && (
-                    <Button size='xs' variant='secondary' disabled={busyId === r.id} onClick={() => openCallModal(r)}>
-                        <Phone size={12} /> Log call
-                    </Button>
-                )
+                <div className='flex items-center gap-2 justify-end' onClick={stop}>
+                    <Button size='xs' variant='secondary' onClick={() => setOpen(r)}><Eye size={12} /> View</Button>
+                    {canCall && (
+                        <Button size='xs' variant='secondary' disabled={busyId === r.id} onClick={() => openCallModal(r)}>
+                            <Phone size={12} /> Log call
+                        </Button>
+                    )}
+                </div>
             ),
         },
     ]
@@ -135,10 +148,63 @@ function EnquiryList() {
                 error={error}
                 onRetry={() => load(false)}
                 emptyLabel='No enquiries match this filter.'
+                onRowClick={setOpen}
                 hasNext={hasNext}
                 loadingMore={loadingMore}
                 onLoadMore={() => load(true)}
             />
+
+
+            <Drawer open={!!current} onClose={() => setOpen(null)} title='Enquiry' widthClassName='max-w-lg'>
+                {current && (
+                    <div className='space-y-6'>
+                        <div>
+                            <div className='flex items-start justify-between gap-3'>
+                                <div className='min-w-0'>
+                                    <h2 className='font-display text-[20px] font-bold text-ink break-words'>{current.name}</h2>
+                                    <p className='text-[13px] text-text-secondary mt-0.5'>{TYPE_LABEL[current.type] || current.type}</p>
+                                </div>
+                                <Badge variant={STATUS_TONE[current.status]}>{current.status.replace(/_/g, ' ')}</Badge>
+                            </div>
+                            <p className='text-[12.5px] text-text-secondary mt-2'>Received {when(current.createdAt)}</p>
+                        </div>
+
+                        <dl className='grid grid-cols-[110px_1fr] gap-y-3 text-[14px]'>
+                            <dt className='text-text-secondary'>Email</dt><dd className='break-all'><a className='text-accent underline' href={`mailto:${current.email}`}>{current.email}</a></dd>
+                            <dt className='text-text-secondary'>Phone</dt><dd>{current.phone ? <a className='text-accent underline' href={`tel:${current.phone}`}>{current.phone}</a> : '-'}</dd>
+                            <dt className='text-text-secondary'>First contacted</dt><dd>{when(current.contactedAt)}</dd>
+                            <dt className='text-text-secondary'>Completed</dt><dd>{when(current.completedAt)}</dd>
+                            {current.assignedTo && (<><dt className='text-text-secondary'>Assigned to</dt><dd>{current.assignedTo}</dd></>)}
+                        </dl>
+
+                        <div>
+                            <h3 className='text-[12px] font-semibold uppercase tracking-wide text-text-secondary mb-2'>Message</h3>
+                            <div className='rounded-xl border border-line bg-bg p-4 text-[14px] leading-relaxed text-ink whitespace-pre-wrap break-words max-h-[320px] overflow-auto'>{current.message}</div>
+                        </div>
+
+                        {(current.callNotes || current.callDurationSec != null || current.nextFollowUpAt) && (
+                            <div>
+                                <h3 className='text-[12px] font-semibold uppercase tracking-wide text-text-secondary mb-2'>Last call</h3>
+                                <div className='rounded-xl border border-line p-4 text-[14px] space-y-1'>
+                                    {current.callDurationSec != null && <p>Duration: {Math.floor(current.callDurationSec / 60)} min {current.callDurationSec % 60} s</p>}
+                                    {current.nextFollowUpAt && <p>Next follow-up: {when(current.nextFollowUpAt, false)}</p>}
+                                    {current.callNotes && <p className='whitespace-pre-wrap'>{current.callNotes}</p>}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className='flex flex-wrap items-center gap-3 pt-2 border-t border-line'>
+                            {canUpdate && (
+                                <Select value={current.status} disabled={busyId === current.id} onChange={(e) => changeStatus(current.id, e.target.value)} wrapperClassName='w-[180px]' aria-label='Change status'>
+                                    {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                                </Select>
+                            )}
+                            {canCall && <Button size='sm' variant='secondary' onClick={() => openCallModal(current)}><Phone size={14} /> Log call</Button>}
+                            <a href={`mailto:${current.email}?subject=${encodeURIComponent('Your WorkmateIQ enquiry')}`} className='inline-flex'><Button size='sm' variant='secondary'><Mail size={14} /> Reply by email</Button></a>
+                        </div>
+                    </div>
+                )}
+            </Drawer>
 
             <Modal
                 open={!!callTarget}
