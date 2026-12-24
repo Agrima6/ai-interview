@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { CAMPUS_COMPANIES, CAMPUS_SECTORS, COLLEGE_YEARS } from '../src/data/campusCompanies.js'
+import { CAMPUS_COMPANIES, CAMPUS_SECTORS, COLLEGE_PROGRAMMES, STREAMS, yearsFor, defaultQuestionsFor } from '../src/data/campusCompanies.js'
 
 test('30 companies with unique ids, a logo file, a known sector and fresher-style questions', () => {
     assert.equal(CAMPUS_COMPANIES.length, 30)
@@ -14,6 +14,23 @@ test('30 companies with unique ids, a logo file, a known sector and fresher-styl
     }
 })
 
-test('every study year offers semesters', () => {
-    assert.ok(COLLEGE_YEARS.every((y) => y.semesters.length >= 2))
+test('every programme offers the right study years and semesters', () => {
+    for (const p of COLLEGE_PROGRAMMES) {
+        const years = yearsFor(p.years)
+        assert.equal(years.length, p.years, p.value)
+        assert.ok(years.every((y) => y.semesters.length === 2))
+        assert.equal(years[0].value, 'Final year')
+    }
+})
+
+test('non-technical programmes never get programming questions', () => {
+    const banned = /\b(dsa|oops?|data structure|algorithm|linked list|sql|python|java|c\+\+|compiler|array)\b/i
+    for (const p of COLLEGE_PROGRAMMES.filter((x) => x.stream !== 'tech')) {
+        assert.ok(STREAMS[p.stream], p.value)
+        for (const c of CAMPUS_COMPANIES) {
+            const qs = defaultQuestionsFor(p.stream, c)
+            assert.ok(qs.length >= 6)
+            assert.ok(qs.every((q) => !banned.test(q.text)), `${p.value} / ${c.id}`)
+        }
+    }
 })

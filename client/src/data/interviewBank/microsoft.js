@@ -1,0 +1,43 @@
+// Questions candidates publicly reported in Microsoft interviews (GeeksforGeeks interview experiences). Self-reported, lightly cleaned.
+// Item: [question, category, round, [years], [source indexes]]
+import { geeksforgeeks } from './util.js'
+export const sources = geeksforgeeks([
+    'https://www.geeksforgeeks.org/interview-experiences/microsoft-interview-experience-for-sde-on-campus/',
+    'https://www.geeksforgeeks.org/microsoft-interview-experience-for-sde-on-campus-3/',
+    'https://www.geeksforgeeks.org/interview-experiences/microsoft-interview-experience-for-sde-on-campus-2022/',
+    'https://www.geeksforgeeks.org/interview-experiences/microsoft-interview-experience-for-sde-i-on-campus/',
+    'https://www.geeksforgeeks.org/microsoft-interview-experience-for-sde-6/',
+    'https://www.geeksforgeeks.org/interview-experiences/microsoft-interview-experience-sde-intern-on-campus-nit-jalandhar/',
+    'https://www.geeksforgeeks.org/interview-experiences/microsoft-interview-experience-for-sde-internship-on-campus-2020/',
+])
+export const items = [
+  ["Introduce yourself.", "Behavioural", "Technical", [2020,2021,2022,2023], [0,2,3,6]],
+  ["Find the minimum number of jumps to reach the end of an array.", "DSA", "Technical", [2021,2022,2023], [0]],
+  ["Design and implement a bank system with Savings accounts (zero balance not allowed) and Current accounts (zero balance allowed), supporting only deposits and withdrawals.", "System design", "Technical", [2021,2022,2023], [0]],
+  ["Given the hours needed to build each car and two assembly lines with monthly working hours, find the maximum number of different cars that can be produced next month.", "DSA", "Online assessment", [2021,2022,2023], [0]],
+  ["Find an element in an m x n matrix sorted row-wise and column-wise in O(m+n) time.", "DSA", "Technical", [2022], [2]],
+  ["Explain the logic and pseudocode for the Gas Station problem.", "DSA", "Technical", [2022], [2]],
+  ["Given a number N and a sorted array A, find the combinations of elements of A (repeats allowed) that add up to N.", "DSA", "Technical", [2022], [2]],
+  ["What are abstract classes and interfaces, and which provides more abstraction?", "OOP", "Technical", [2022], [2]],
+  ["How would you implement multiple inheritance in Java and C++?", "OOP", "Technical", [2022], [2]],
+  ["How do upcasting and downcasting work in Java?", "OOP", "Technical", [2022], [2]],
+  ["What is polymorphism, and what are abstract classes?", "OOP", "Technical", [], [3]],
+  ["Tell me about the most challenging project you have done and your biggest accomplishments.", "Projects", "HR", [2021,2022,2023], [0]],
+  ["How would you handle multiple simultaneous requests on an e-commerce website, and how much load can it take?", "System design", "Technical", [], [3]],
+  ["What work did you do during your internship and which tech stack did you use?", "Projects", "Technical", [], [3]],
+  ["Given a 2D grid where 1 is vaccinated, 0 is unaffected and -1 is infected, find the last day on which the virus stops spreading.", "DSA", "Technical", [], [3]],
+  ["Given N cities connected by roads, some with hospitals, find the maximum time to reach a hospital from any city.", "DSA", "Online assessment", [], [3]],
+  ["Given a tree whose nodes are labelled A or B, find the longest path in which no two consecutive letters are the same.", "DSA", "Online assessment", [], [3]],
+  ["Find all pairs with a given sum in a BST.", "DSA", "Technical", [], [3]],
+  ["Why do you want to join Microsoft and what can you offer the company?", "HR", "HR", [], [3]],
+  ["What was the most challenging part of your internship work?", "Behavioural", "HR", [2021,2022,2023], [0,3]],
+  ["If a team member opposes your idea while discussing a project, how will you handle it?", "Behavioural", "HR", [2021,2022,2023], [0]],
+  ["How will you manage your work under heavy workload pressure?", "Behavioural", "HR", [2021,2022,2023], [0]],
+  ["If you were appointed team leader, what would your roles and responsibilities be?", "Behavioural", "Managerial", [2021,2022,2023], [0]],
+  ["Tell me about a time you felt like a failure and how you recovered.", "Behavioural", "HR", [2022], [2]],
+  ["What are your long-term career goals?", "HR", "HR", [], [1]],
+  ["Convert an infix expression to postfix.", "DSA", "Online assessment", [2020], [6]],
+  ["Given n dice with m faces each, count the ways to obtain a sum X.", "DSA", "Online assessment", [2020], [6]],
+  ["Print all possible words that can be formed from phone-keypad digits, with backtracking and then iteratively.", "DSA", "Technical", [2020], [6]],
+  ["Given a set of strings, print the ones that are the first occurrence of their anagram pattern.", "DSA", "Technical", [2020], [6]],
+]

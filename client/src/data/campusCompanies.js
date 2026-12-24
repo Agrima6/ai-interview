@@ -196,16 +196,105 @@ export const CAMPUS_COMPANIES = [
     ]),
 ]
 
-// Study-year / semester / branch lists for a college audience (freshers only: no experience field anywhere).
-export const COLLEGE_YEARS = [
-    { value: '3rd year', label: '3rd year (pre-final)', semesters: [5, 6] },
-    { value: 'Final year', label: 'Final year', semesters: [7, 8] },
-    { value: '2nd year', label: '2nd year', semesters: [3, 4] },
-    { value: '1st year', label: '1st year', semesters: [1, 2] },
-    { value: 'Postgraduate', label: 'Postgraduate (M.Tech / MCA / MBA)', semesters: [1, 2, 3, 4] },
+// ---- Programmes (what the student is studying) decide the questions: a BBA or law student is never asked DSA or OOPS. ----
+const q = (text, topic) => ({ text, topic, timeLimit: 120, followUps: 1 })
+
+export const STREAMS = {
+    tech: { label: 'Engineering & computing', role: null },
+    management: {
+        label: 'Management', role: 'Management Trainee / Business Analyst',
+        questions: (c) => [
+            q('Introduce yourself: your programme, your specialisation and one achievement you are proud of.', 'Introduction'),
+            q(`Why ${c}, and which business function there interests you most?`, 'Motivation'),
+            q('A product is selling well in one city and poorly in another. How would you find out why and what would you recommend?', 'Business case'),
+            q('Describe a team project or event you led. What was your role and what was the outcome?', 'Leadership'),
+            q('How would you prioritise three urgent tasks from three different managers?', 'Prioritisation'),
+            q('Tell me about a time you failed or got feedback that stung, and what you changed afterwards.', 'Resilience'),
+        ],
+    },
+    commerce: {
+        label: 'Commerce & finance', role: 'Finance & Accounts Associate',
+        questions: (c) => [
+            q('Introduce yourself: your degree, your strongest subject and one achievement you are proud of.', 'Introduction'),
+            q(`Why do you want to start your finance career at ${c}?`, 'Motivation'),
+            q('Explain the three financial statements and how they connect to each other.', 'Accounting'),
+            q('What is the difference between revenue, profit and cash flow? Can a profitable company run out of cash?', 'Finance basics'),
+            q('A reconciliation shows a small difference you cannot explain. What do you do?', 'Attention to detail'),
+            q('Tell me about a time you worked under a tight deadline with accuracy at stake.', 'Time management'),
+        ],
+    },
+    law: {
+        label: 'Law', role: 'Legal Associate / Contract Analyst',
+        questions: (c) => [
+            q('Introduce yourself: your programme, an area of law you enjoy and one moot, internship or paper you are proud of.', 'Introduction'),
+            q(`Why do you want to work in the legal or compliance function at ${c}?`, 'Motivation'),
+            q('Explain the essentials of a valid contract. What makes a contract void or voidable?', 'Contract law'),
+            q('A client wants to share customer data with a vendor. What legal and privacy points would you check first?', 'Data & compliance'),
+            q('You find an error in a contract that was already signed. How do you raise it and with whom?', 'Judgement'),
+            q('Describe a time you had to research a point of law quickly and explain it simply to a non-lawyer.', 'Communication'),
+        ],
+    },
+    science: {
+        label: 'Science & pharmacy', role: 'Analyst / Quality Associate',
+        questions: (c) => [
+            q('Introduce yourself: your subject, your best practical or project and what you learned from it.', 'Introduction'),
+            q(`Why ${c}, and which role there fits your background?`, 'Motivation'),
+            q('Describe a lab or research project: your hypothesis, method, result and what you would improve.', 'Projects'),
+            q('How do you make sure your results are accurate and repeatable? What would you do if a result looked wrong?', 'Quality'),
+            q('Explain a concept from your core subject to a first-year student.', 'Communication'),
+            q('Tell me about a time you worked in a team on something that did not go to plan.', 'Teamwork'),
+        ],
+    },
+    arts: {
+        label: 'Design, media & arts', role: 'Content / Design / Operations Associate',
+        questions: (c) => [
+            q('Introduce yourself: your programme, your strongest skill and one piece of work you are proud of.', 'Introduction'),
+            q(`Why ${c}, and what could you bring to it?`, 'Motivation'),
+            q('Walk me through a project or portfolio piece: the brief, your process and the result.', 'Projects'),
+            q('How do you take and use feedback on your work, especially when you disagree?', 'Feedback'),
+            q('You have two days for a task that normally needs five. What do you cut and what do you protect?', 'Prioritisation'),
+            q('Tell me about a time you collaborated with people from a different background or discipline.', 'Collaboration'),
+        ],
+    },
+}
+
+const prog = (value, stream, years, group) => ({ value, label: value, stream, years, group })
+export const COLLEGE_PROGRAMMES = [
+    prog('B.Tech / BE: Computer Science & Engineering', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Information Technology', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Artificial Intelligence & Data Science', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Electronics & Communication', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Electrical & Electronics', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Mechanical Engineering', 'tech', 4, 'Engineering & computing'),
+    prog('B.Tech / BE: Civil Engineering', 'tech', 4, 'Engineering & computing'),
+    prog('BCA', 'tech', 3, 'Engineering & computing'),
+    prog('MCA', 'tech', 2, 'Engineering & computing'),
+    prog('M.Tech', 'tech', 2, 'Engineering & computing'),
+    prog('B.Sc (Computer Science / IT)', 'tech', 3, 'Engineering & computing'),
+    prog('BBA', 'management', 3, 'Management'),
+    prog('MBA / PGDM', 'management', 2, 'Management'),
+    prog('BBA LLB (5-year integrated)', 'law', 5, 'Law'),
+    prog('BA LLB (5-year integrated)', 'law', 5, 'Law'),
+    prog('LLB (3-year)', 'law', 3, 'Law'),
+    prog('LLM', 'law', 1, 'Law'),
+    prog('B.Com / B.Com (Hons)', 'commerce', 3, 'Commerce & finance'),
+    prog('M.Com', 'commerce', 2, 'Commerce & finance'),
+    prog('BA Economics', 'commerce', 3, 'Commerce & finance'),
+    prog('B.Sc (Physics / Chemistry / Maths / Biology)', 'science', 3, 'Science & pharmacy'),
+    prog('M.Sc', 'science', 2, 'Science & pharmacy'),
+    prog('B.Pharm', 'science', 4, 'Science & pharmacy'),
+    prog('M.Pharm', 'science', 2, 'Science & pharmacy'),
+    prog('BA / MA (Humanities)', 'arts', 3, 'Design, media & arts'),
+    prog('B.Des / M.Des', 'arts', 4, 'Design, media & arts'),
+    prog('Journalism & Mass Communication', 'arts', 3, 'Design, media & arts'),
 ]
 
-export const COLLEGE_BRANCHES = [
-    'Computer Science & Engineering', 'Information Technology', 'Electronics & Communication', 'Electrical & Electronics',
-    'Mechanical Engineering', 'Civil Engineering', 'Artificial Intelligence & Data Science', 'BCA / MCA', 'BBA / MBA', 'Other',
-]
+const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th']
+/** Study years (and the matching semesters) for a programme of `years` years. */
+export const yearsFor = (years) => Array.from({ length: years }, (_, i) => {
+    const last = i === years - 1
+    return { value: last ? 'Final year' : `${ORDINAL[i]} year`, label: last ? `Final year (${ORDINAL[i]})` : `${ORDINAL[i]} year`, semesters: [i * 2 + 1, i * 2 + 2] }
+}).reverse()
+
+export const roleForStream = (stream, company) => (STREAMS[stream]?.role || company.role)
+export const defaultQuestionsFor = (stream, company) => (stream === 'tech' ? company.questions.map((x) => ({ ...x })) : STREAMS[stream].questions(company.name))
