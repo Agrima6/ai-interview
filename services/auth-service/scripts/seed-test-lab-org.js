@@ -5,12 +5,12 @@
  *
  * Creates (or reuses, never duplicates):
  *   1. an ACTIVE organization "WorkmateIQ Test Lab" (isTestLab) in the client-service database
- *   2. an HR login for it (CLIENT_ADMIN)  -> sign in at /login, you land in the normal organization dashboard
- *   3. five candidate logins testlab.candidate1..5@example.test with the SAME password (they belong to that organization)
+ *   2. ONE login holding both hats (CLIENT_ADMIN + CANDIDATE) -> sign in at /login, you land on /test-lab and choose
+ *      "Act as HR" or "Act as Candidate"; a switcher stays on every page
+ *   3. a ready "Sandbox interview" drive with that same login as its candidate, so "Act as Candidate" works at once
  *
  * Inside the sandbox every candidate is always live (no slot, no resume needed) and can open "View evaluation report" after an
- * interview. Create drives / add candidates exactly as a real HR would: use the testlab.candidateN@example.test addresses
- * (nothing is delivered to them) or any other address. Not billed, not shown to real customers.
+ * interview. To test a drive you create as HR, add the same login email as a candidate in it. Not billed, not shown to real customers.
  * Runs in production only with ALLOW_TEST_LAB=1.
  */
 import "dotenv/config"
@@ -65,16 +65,29 @@ try {
             await user.save()
         }
     }
-    await upsertUser(HR_EMAIL, "Test Lab HR", ["CLIENT_ADMIN"])
-    for (let i = 1; i <= 5; i++) await upsertUser(`testlab.candidate${i}@example.test`, `Test Candidate ${i}`, ["CANDIDATE"])
+    await upsertUser(HR_EMAIL, "Test Lab", ["CLIENT_ADMIN", "CANDIDATE"])
+
+    // A ready interview so "Act as Candidate" works immediately.
+    const tenantId = String(client._id), drives = clientConn.collection("interviewdrives"), now = new Date()
+    if (!(await drives.findOne({ tenantId, title: "Sandbox interview" }))) {
+        const period = { startDate: new Date(Date.now() - 86400000), expiryDate: new Date("2099-12-31T23:59:59.000Z") }
+        await drives.insertOne({
+            tenantId, title: "Sandbox interview", roleCategory: "SOFTWARE_ENGINEERING", department: "Engineering", experienceLevel: "1-3 yrs (Junior)",
+            totalRounds: 1, currentRound: 1, roundType: "Technical", status: "ACTIVE", ...period, candidatesCount: 1, deletedAt: null,
+            rounds: [{
+                _id: oid(), roundNumber: 1, title: "Round 1: Sandbox", type: "Technical", status: "ACTIVE", ...period, createdAt: now,
+                candidates: [{ id: "sandbox-candidate", name: "Test Lab", email: HR_EMAIL, status: "SCHEDULED", aiScore: 0, malpracticeFlags: 0, violations: [], preferredLanguage: "en", demoAlwaysLive: true }],
+            }],
+            createdAt: now, updatedAt: now,
+        })
+        console.log("created drive: Sandbox interview")
+    }
 
     console.log(`
 --- WorkmateIQ Test Lab ---
-HR login:        ${HR_EMAIL}
-Candidate logins: testlab.candidate1@example.test ... testlab.candidate5@example.test
-Password (all):  the one you passed
-Sign in at https://workmateiq.com/login. As HR create a drive and add a candidate by one of the addresses above, activate it,
-then sign in as that candidate (incognito window) to take the interview and open the evaluation report.`)
+Login:    ${HR_EMAIL}   (password: the one you passed)
+Sign in at https://workmateiq.com/login -> choose "Act as HR" or "Act as Candidate"; switch any time from the bar at the bottom left.
+To test a drive you create as HR, add ${HR_EMAIL} as a candidate in it.`)
 } finally {
     await clientConn.close()
     await mongoose.disconnect()

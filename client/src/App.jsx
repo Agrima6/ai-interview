@@ -40,6 +40,8 @@ const HiringDrivePage = lazy(() => import('./pages/organization/HiringDrivePage'
 const OrganizationBillingPage = lazy(() => import('./pages/organization/OrganizationBillingPage'))
 const OaLegacyRoundRedirect = lazy(() => import('./pages/oa/OaLegacyRoundRedirect'))
 const WorkspaceChooserPage = lazy(() => import('./pages/WorkspaceChooserPage'))
+const TestLabPage = lazy(() => import('./pages/TestLabPage'))
+import TestLabSwitcher from './components/TestLabSwitcher'
 const OaApprovalsPage = lazy(() => import('./pages/oa/OaApprovalsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const CollegeDashboard = lazy(() => import('./pages/college/CollegeDashboard'))
@@ -181,6 +183,7 @@ function App() {
       {/* Links from before rounds lived inside drives. */}
       <Route path='/oa/admin/assessments' element={<Navigate to='/oa/admin/drives' replace/>}/>
       <Route path='/oa/admin/assessments/:id' element={<RequireOaAdmin><OaLegacyRoundRedirect/></RequireOaAdmin>}/>
+      <Route path='/test-lab' element={<RequireClientAuth><TestLabPage/></RequireClientAuth>}/>
       <Route path='/workspace' element={<RequireClientAuth><WorkspaceChooserPage/></RequireClientAuth>}/>
       <Route path='/oa/join/:token' element={<OaJoinPage/>}/>
       <Route path='/oa/exam' element={<OaExamEntryPage/>}/>
@@ -254,6 +257,7 @@ function App() {
 
       <Route path='*' element={<NotFoundPage/>}/>
     </Routes>
+    <TestLabSwitcher/>
     </Suspense>
     </ErrorBoundary>
   )
