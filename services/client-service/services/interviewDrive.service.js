@@ -923,6 +923,24 @@ export const getMyInterviews = async (tenantId, email) => {
 // candidate can only ever act on their OWN roster entry, matched by the
 // email on their access token (never a client-supplied candidateId), on a
 // drive that belongs to their own token's tenant.
+/**
+ * Internal test lab: a teammate who finished a test interview (a demoAlwaysLive candidate) can read the same evaluation HR would
+ * see. Real candidates never get this - it throws for anyone who is not a test-lab candidate.
+ */
+export const getTestLabReport = async (tenantId, email, driveId, roundNumber) => {
+    const { drive, round, candidate } = await findOwnRosterEntry(tenantId, email, driveId, roundNumber)
+    if (!candidate.demoAlwaysLive) throw new ApiError(403, "FORBIDDEN", "Reports are only available for internal test interviews.")
+    if (!candidate.agentReport) await refreshPendingReports(tenantId, drive, 1)
+    return {
+        id: candidate.id, name: candidate.name, email: candidate.email, phone: candidate.phone, exp: candidate.exp,
+        driveId: String(drive._id), driveTitle: drive.title, roundNumber: round.roundNumber, status: candidate.status,
+        aiScore: candidate.aiScore || 0, malpracticeFlags: candidate.malpracticeFlags || 0, attemptedDate: candidate.attemptedDate,
+        interviewSlot: candidate.interviewSlot,
+        violations: (candidate.violations || []).map((v) => ({ reason: v.reason, occurredAt: v.occurredAt })),
+        agentReport: candidate.agentReport || null,
+    }
+}
+
 export const findOwnRosterEntry = async (tenantId, email, driveId, roundNumber) => {
     if (!tenantId || !email) throw new ApiError(403, "FORBIDDEN", "Candidate context is missing.")
     requireValidObjectId(driveId, "DRIVE_NOT_FOUND", "Interview drive not found.")

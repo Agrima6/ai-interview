@@ -6,7 +6,9 @@ import {
 } from 'lucide-react'
 import { Card, Badge, Skeleton, EmptyState, Button, Pagination } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth.jsx'
-import { getMyInterviews } from '../../api/organization/organizationApi'
+import { getMyInterviews, getTestLabReport } from '../../api/organization/organizationApi'
+import CandidateDetailModal from '../../components/organization/CandidateDetailModal'
+import { useToast } from '../../components/ui/Toast'
 import CompleteApplicationModal from '../../components/candidate/CompleteApplicationModal'
 import RescheduleSlotModal from '../../components/candidate/RescheduleSlotModal'
 import DeviceCheckModal from '../../components/candidate/DeviceCheckModal'
@@ -74,6 +76,16 @@ export default function CandidateRoomPage() {
 
     const [interviews, setInterviews] = useState([])
     const [loading, setLoading] = useState(true)
+    const toast = useToast()
+    const [testReport, setTestReport] = useState(null)
+    const [loadingReportFor, setLoadingReportFor] = useState(null)
+    // Internal test lab only: the evaluation HR would see for a test interview.
+    const openTestReport = async (interview) => {
+        setLoadingReportFor(interview.driveId)
+        try { setTestReport(await getTestLabReport(interview.driveId, interview.roundNumber)) }
+        catch (err) { toast.error(err.message || 'Could not load the report.') }
+        finally { setLoadingReportFor(null) }
+    }
     const [error, setError] = useState('')
     const [activeFilter, setActiveFilter] = useState('ALL')
     const [search, setSearch] = useState('')
@@ -485,7 +497,14 @@ export default function CandidateRoomPage() {
                                                     </div>
                                                 </div>
 
-                                                <div className='pt-3 border-t border-line'>{renderActions(interview)}</div>
+                                                <div className='pt-3 border-t border-line space-y-2'>
+                                                    {renderActions(interview)}
+                                                    {interview.demoAlwaysLive && interview.candidateStatus === 'COMPLETED' && (
+                                                        <Button size='sm' variant='secondary' disabled={loadingReportFor === interview.driveId} onClick={() => openTestReport(interview)}>
+                                                            <FileText size={14} /> {loadingReportFor === interview.driveId ? 'Loading report…' : 'View evaluation report (internal test)'}
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </div>
                                         </Card>
                                     </li>
@@ -504,6 +523,8 @@ export default function CandidateRoomPage() {
                     </>
                 )}
             </main>
+
+            <CandidateDetailModal open={Boolean(testReport)} onClose={() => setTestReport(null)} candidate={testReport} viewOnly />
 
             {selectedInterviewForApply && (
                 <CompleteApplicationModal

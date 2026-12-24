@@ -52,6 +52,15 @@ const requireCandidate = (req) => {
     if (!req.user?.roles?.includes("CANDIDATE")) throw new ApiError(403, "FORBIDDEN", "This endpoint is only for candidate accounts.")
 }
 
+export const getTestLabReport = async (req, res, next) => {
+    try {
+        requireCandidate(req)
+        ok(res, await driveService.getTestLabReport(req.user.tenantId, req.user.email, req.params.id, req.params.roundNumber))
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const recordCandidateViolation = async (req, res, next) => {
     try {
         requireCandidate(req)
