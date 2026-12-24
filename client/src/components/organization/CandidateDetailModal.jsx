@@ -8,6 +8,8 @@ import InterviewIntelligence from './InterviewIntelligence'
 import RecordingPanel from './RecordingPanel'
 import AuthImage from './AuthImage'
 import ReportQuestionCard from './ReportQuestionCard'
+import ReportOverview from './ReportOverview'
+import { buildReportModel } from '../../utils/reportModel'
 import { openReportPdf } from '../../utils/reportPdf'
 
 // examMode: college exam drives record results only - the Shortlist / Reject decision buttons are not shown.
@@ -21,6 +23,7 @@ function CandidateDetailModal({ open, onClose, candidate, onStatusChange, examMo
   const [preparingPdf, setPreparingPdf] = useState(false)
   const [enlarged, setEnlarged] = useState(null)             // { url, label } - a screenshot shown full size
   if (!candidate) return null
+  const model = buildReportModel(candidate)
 
   const handleDownloadResume = async () => {
     setDownloading(true)
@@ -213,45 +216,7 @@ function CandidateDetailModal({ open, onClose, candidate, onStatusChange, examMo
         </div>
       )}
 
-      {candidate.agentReport?.competency_scores && Object.keys(candidate.agentReport.competency_scores).length > 0 && (
-        <div className="mb-6">
-          <h3 className="text-[13px] font-semibold text-ink mb-2.5 flex items-center gap-1.5">
-            <Sparkles size={14} className="text-accent" /> Competency Breakdown
-          </h3>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {Object.entries(candidate.agentReport.competency_scores).map(([key, score]) => (
-              <FactTile key={key} icon={Sparkles} label={key.replace(/_/g, ' ')} value={`${Math.round(score)}%`} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {candidate.agentReport?.content?.overall?.summary && (
-        <div className="mb-6 p-4 rounded-xl border border-line bg-card space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-[13px] font-semibold text-ink">AI Interviewer Summary</h3>
-            {candidate.agentReport.content.overall.recommendation && (
-              <Badge variant={['strong_hire', 'hire'].includes(candidate.agentReport.content.overall.recommendation) ? 'success' : candidate.agentReport.content.overall.recommendation === 'no_hire' ? 'danger' : 'neutral'}>
-                {String(candidate.agentReport.content.overall.recommendation).replace(/_/g, ' ')}
-              </Badge>
-            )}
-          </div>
-          <p className="text-[13px] text-text-secondary leading-relaxed">{candidate.agentReport.content.overall.summary}</p>
-          {candidate.agentReport.content.overall.recommendation_reason && (
-            <p className="text-[12.5px] text-ink"><span className="font-semibold">Why: </span>{candidate.agentReport.content.overall.recommendation_reason}</p>
-          )}
-          <div className="grid sm:grid-cols-2 gap-3">
-            {candidate.agentReport.content.overall.key_strengths?.length > 0 && (
-              <div><p className="text-[12px] font-semibold text-success mb-1">Key strengths</p>
-                <ul className="list-disc pl-5 space-y-0.5 text-[12.5px] text-ink">{candidate.agentReport.content.overall.key_strengths.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
-            )}
-            {candidate.agentReport.content.overall.key_gaps?.length > 0 && (
-              <div><p className="text-[12px] font-semibold text-amber-600 mb-1">Gaps to probe</p>
-                <ul className="list-disc pl-5 space-y-0.5 text-[12.5px] text-ink">{candidate.agentReport.content.overall.key_gaps.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
-            )}
-          </div>
-        </div>
-      )}
+      {candidate.agentReport && <ReportOverview model={model} />}
 
       <InterviewIntelligence content={candidate.agentReport?.content} />
 
