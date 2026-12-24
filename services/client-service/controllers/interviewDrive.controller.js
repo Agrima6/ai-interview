@@ -61,6 +61,10 @@ export const createTestLabInterview = async (req, res, next) => {
     }
 }
 
+export const createCollegeLabDrive = async (req, res, next) => {
+    try { ok(res, await driveService.createCollegeLabDrive(req.user?.tenantId, req.body || {})) } catch (error) { next(error) }
+}
+
 export const getTestLabReport = async (req, res, next) => {
     try {
         requireCandidate(req)
