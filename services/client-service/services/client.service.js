@@ -147,6 +147,7 @@ const organizationView = (c) => ({
     secondaryColor: c.branding?.secondaryColor || null,
     fontFamily: c.branding?.fontFamily || null,
     status: c.status,
+    isTestLab: Boolean(c.isTestLab),
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
 })
