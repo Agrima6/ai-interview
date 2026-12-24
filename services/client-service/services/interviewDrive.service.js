@@ -974,8 +974,9 @@ export const findOwnRosterEntry = async (tenantId, email, driveId, roundNumber) 
     const candidate = round.candidates?.find((c) => c.email?.toLowerCase() === email.toLowerCase())
     if (!candidate) throw new ApiError(404, "NOT_APPLIED", "You have not applied to this interview.")
     // Sandbox organization: every candidate behaves like the standing demo candidate (in memory; also persisted by later saves).
-    if (!candidate.demoAlwaysLive && (await clientRepo.findById(tenantId).catch(() => null))?.isTestLab) candidate.demoAlwaysLive = true
-    return { drive, round, candidate }
+    const testLab = Boolean((await clientRepo.findById(tenantId).catch(() => null))?.isTestLab)
+    if (testLab) candidate.demoAlwaysLive = true
+    return { drive, round, candidate, testLab }
 }
 
 // Candidate-scoped - called once per detected proctoring event (tab
@@ -1093,13 +1094,14 @@ export const rescheduleCandidateSlot = async (tenantId, email, driveId, roundNum
 // proctoring violations), so it stops showing as startable in their room
 // and HR sees it move out of "in progress".
 export const completeCandidateInterview = async (tenantId, email, driveId, roundNumber) => {
-    const { drive, round, candidate } = await findOwnRosterEntry(tenantId, email, driveId, roundNumber)
+    const { drive, round, candidate, testLab } = await findOwnRosterEntry(tenantId, email, driveId, roundNumber)
     // Applying moves a candidate to SCHEDULED, so an "only if INVITED" check never fired and finished
     // interviews stayed "upcoming" forever. Any live state becomes COMPLETED; an HR decision
     // (rejected / shortlisted) is never overwritten by the candidate finishing their attempt.
     // The standing demo candidate never leaves "live": finishing a run keeps it SCHEDULED with no attempt
     // date, so it stays startable and pinned (the report is still kept for the recruiter).
-    if (candidate.demoAlwaysLive) return { status: candidate.status }
+    // Test-lab candidates DO complete: their report is the whole point, and a Completed status is what makes the report fetch run.
+    if (candidate.demoAlwaysLive && !testLab) return { status: candidate.status }
     // A session that broke before the candidate said a word (the interviewer left, the connection dropped, warnings ended it at once)
     // is not a finished interview. Marking it COMPLETED would lock the candidate out for good, so the record goes back to how it was
     // before they started, and the next start makes a fresh interview. If the conversation cannot be read, it is treated as finished.
