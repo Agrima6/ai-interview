@@ -881,6 +881,7 @@ function InterviewRoomPage() {
     }
 
     const endInterview = (reason = 'user_ended') => {
+        try { sessionStorage.removeItem(`wm-interview-start-${driveId}-${roundNumber}`) } catch { /* private mode */ }
         if (endingRef.current) return Promise.resolve()
         endingRef.current = true
         terminatedRef.current = true
@@ -980,9 +981,18 @@ function InterviewRoomPage() {
     // Clock
     useEffect(() => {
         if (connectState !== 'connected') return
-        const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000)
-        return () => clearInterval(interval)
-    }, [connectState])
+        // Wall-clock based: counting ticks drifts slow when the tab is in the background (browsers throttle timers, and
+        // an interview tab is often behind the screen-share picker or another window), and a reload used to restart it
+        // at 00:00. The start time is kept for this interview in sessionStorage and cleared when it ends.
+        const key = `wm-interview-start-${driveId}-${roundNumber}`
+        let start = Number(sessionStorage.getItem(key)) || 0
+        if (!start || Date.now() - start > 4 * 3600 * 1000) { start = Date.now(); sessionStorage.setItem(key, String(start)) }
+        const tick = () => setElapsedSeconds(Math.max(0, Math.floor((Date.now() - start) / 1000)))
+        tick()
+        const interval = setInterval(tick, 1000)
+        document.addEventListener('visibilitychange', tick)
+        return () => { clearInterval(interval); document.removeEventListener('visibilitychange', tick) }
+    }, [connectState, driveId, roundNumber])
 
     const isNaturalVoice = (v) => {
         const n = v.name.toLowerCase()
