@@ -24,7 +24,7 @@ router.get("/drives", authenticate, requirePermission("CLIENT_SELF_READ"), drive
 router.post("/drives/generate-questions", authenticate, requirePermission("CLIENT_SELF_UPDATE"), async (req, res, next) => {
     try { ok(res, await generateInterviewQuestions(req.body || {})) } catch (error) { next(error) }
 })
-router.post("/college-lab/drives", authenticate, requirePermission("CLIENT_SELF_UPDATE"), driveController.createCollegeLabDrive)
+router.post("/drives/college-lab", authenticate, requirePermission("CLIENT_SELF_UPDATE"), driveController.createCollegeLabDrive)
 router.post("/drives", authenticate, requirePermission("CLIENT_SELF_UPDATE"), driveController.createDrive)
 // Must be registered before "/drives/:id" or Express would treat "export" as a drive id.
 router.get("/drives/export", authenticate, requirePermission("CLIENT_SELF_READ"), driveController.exportDrivesCsv)
