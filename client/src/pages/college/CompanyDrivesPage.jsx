@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building, Plus, Trash2, Check } from 'lucide-react'
+import { Building, Plus, Trash2, Check, Wand2, Upload, Download } from 'lucide-react'
 import OrganizationLayout from '../../components/organization/OrganizationLayout'
 import { Button, Card, Drawer, EmptyState, SearchInput, useToast } from '../../components/ui'
+import AiQuestionDraftModal from '../../components/organization/AiQuestionDraftModal'
+import { parseCsv, downloadCsv } from '../../utils/candidateCsv'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useOrganizationProfile } from '../../hooks/organization/useOrganizationProfile'
 import { createCollegeLabDrive } from '../../api/organization/organizationApi'
@@ -33,6 +35,23 @@ function SetupDrawer({ company, onClose, studentChoices }) {
     const [emails, setEmails] = useState(() => studentChoices.slice(0, 1))
     const [typed, setTyped] = useState('')
     const [busy, setBusy] = useState(false)
+    const [aiOpen, setAiOpen] = useState(false)
+    const fileRef = useRef(null)
+    const appendQuestions = (items) => setQuestions((list) => [...list.filter((q) => q.text.trim()), ...items.map((d) => ({ text: d.text, topic: d.topic || 'General', timeLimit: 120, followUps: 1 }))].slice(0, 20))
+    const onCsv = (e) => {
+        const file = e.target.files?.[0]; e.target.value = ''
+        if (!file) return
+        const reader = new FileReader()
+        reader.onload = () => {
+            const { headers, records } = parseCsv(String(reader.result))
+            const col = (names) => headers.find((h) => names.includes(h.toLowerCase().replace(/[^a-z]/g, '')))
+            const qCol = col(['question', 'questions', 'text', 'questiontext']), tCol = col(['topic', 'category', 'skill'])
+            const items = qCol ? records.filter((r) => r[qCol]).map((r) => ({ text: r[qCol].slice(0, 600), topic: (tCol && r[tCol]) || 'General' })) : []
+            if (!items.length) { toast.error('No questions found. The file needs a "question" column (and an optional "topic" column).'); return }
+            appendQuestions(items); toast.success(`${items.length} question${items.length === 1 ? '' : 's'} imported.`)
+        }
+        reader.readAsText(file)
+    }
     const yearDef = COLLEGE_YEARS.find((y) => y.value === year)
 
     const addEmail = (value) => {
@@ -94,7 +113,14 @@ function SetupDrawer({ company, onClose, studentChoices }) {
                             </li>
                         ))}
                     </ol>
-                    <Button variant='secondary' size='sm' className='mt-2.5' disabled={questions.length >= 20} onClick={() => setQuestions((l) => [...l, { text: '', topic: 'Custom', timeLimit: 120, followUps: 1 }])}><Plus size={14} /> Add question</Button>
+                    <div className='flex flex-wrap gap-2 mt-2.5'>
+                        <Button variant='secondary' size='sm' disabled={questions.length >= 20} onClick={() => setQuestions((l) => [...l, { text: '', topic: 'Custom', timeLimit: 120, followUps: 1 }])}><Plus size={14} /> Add question</Button>
+                        <Button variant='secondary' size='sm' onClick={() => setAiOpen(true)}><Wand2 size={14} /> Write with AI</Button>
+                        <Button variant='secondary' size='sm' onClick={() => fileRef.current?.click()}><Upload size={14} /> Upload CSV</Button>
+                        <Button variant='secondary' size='sm' onClick={() => downloadCsv('questions-sample.csv', ['question', 'topic'], [{ question: 'Explain the difference between a stack and a queue.', topic: 'Data structures' }, { question: 'Describe your final-year project and your role in it.', topic: 'Projects' }])}><Download size={14} /> Sample CSV</Button>
+                        <input ref={fileRef} type='file' accept='.csv,text/csv' className='hidden' onChange={onCsv} aria-label='Upload questions CSV' />
+                    </div>
+                    <AiQuestionDraftModal open={aiOpen} onClose={() => setAiOpen(false)} topics={[...new Set(questions.map((q) => q.topic).filter(Boolean))]} onAdd={appendQuestions} />
                 </section>
 
                 <section>

@@ -19,7 +19,7 @@ export const getApplicationPrefill = (link, email, token) => apiGet(`/api/v1/dri
 // Authenticated (CANDIDATE role) - the signed-in candidate's own scheduled interviews, across every drive/round they applied to.
 export const getTestLabReport = (driveId, roundNumber) => apiGet(`/api/v1/candidate/me/interviews/${driveId}/rounds/${roundNumber}/test-report`)
 export const createTestLabInterview = (payload) => apiPost("/api/v1/candidate/me/test-lab/interviews", payload)
-export const createCollegeLabDrive = (payload) => apiPost("/api/v1/college-lab/drives", payload)
+export const createCollegeLabDrive = (payload) => apiPost("/api/v1/drives/college-lab", payload)
 export const getMyInterviews = () => apiGet("/api/v1/candidate/me/interviews")
 // The interview languages the interviewer's voice can speak right now (candidates are only offered these).
 export const getInterviewLanguages = () => apiGet("/api/v1/candidate/me/interview-languages")
