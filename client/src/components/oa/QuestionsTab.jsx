@@ -15,6 +15,7 @@ import { OA_LANGUAGES, languageLabel } from './oaLanguages'
 import { NumberField, TextField } from './oaFields'
 import { FILTERS, LIMITS, lengthError, rangeError } from './oaRules'
 import QuestionEditorModal from './QuestionEditorModal'
+import PreviousYearBankModal from './PreviousYearBankModal'
 import useAiInterviews from '../../hooks/useAiInterviews'
 
 const TEMPLATE = [
@@ -235,6 +236,7 @@ export default function QuestionsTab({ assessment: a }) {
     const queryClient = useQueryClient()
     const [editing, setEditing] = useState(null)     // null | { question?, sectionId }
     const [upload, setUpload] = useState(false)
+    const [pyq, setPyq] = useState(false)
     const [ai, setAi] = useState(false)
     const [removing, setRemoving] = useState(null)
     const [renaming, setRenaming] = useState(null)
@@ -283,6 +285,7 @@ export default function QuestionsTab({ assessment: a }) {
                 <div className='flex flex-wrap gap-2'>
                     <Button size='sm' variant='secondary' disabled={locked || sections.isPending || a.sections.length >= 12} onClick={() => sections.mutate([...a.sections, { title: '' }])}><Plus size={14} /> Add section</Button>
                     <Button size='sm' variant='secondary' disabled={locked} onClick={() => setAi(true)}><Sparkles size={14} /> Generate with AI</Button>
+                    <Button size='sm' variant='secondary' disabled={locked} onClick={() => setPyq(true)}><Download size={14} /> Previous-year questions</Button>
                     <Button size='sm' variant='secondary' disabled={locked} onClick={() => setUpload(true)}><FileUp size={14} /> Upload file</Button>
                     <Button size='sm' disabled={locked} onClick={() => setEditing({ sectionId: a.sections[0].id })}><Plus size={14} /> Write a question</Button>
                 </div>
@@ -346,6 +349,7 @@ export default function QuestionsTab({ assessment: a }) {
 
             {editing && <QuestionEditorModal key={editing.question?.id || 'new'} open sections={a.sections} question={editing.question} defaultSectionId={editing.sectionId} saving={save.isPending} onClose={() => setEditing(null)}
                 onSave={(payload, showError) => save.mutate({ payload, id: editing.question?.id }, { onError: (err) => showError(err.message) })} />}
+            {pyq && <PreviousYearBankModal open assessment={a} onClose={() => setPyq(false)} onDone={refresh} />}
             {upload && <UploadModal key='upload' open assessment={a} onClose={() => setUpload(false)} onDone={refresh} />}
             {ai && <AiModal key='ai' open assessment={a} onClose={() => setAi(false)} onDone={refresh} />}
 

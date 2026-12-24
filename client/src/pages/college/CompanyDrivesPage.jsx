@@ -8,8 +8,8 @@ import { parseCsv, downloadCsv } from '../../utils/candidateCsv'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useOrganizationProfile } from '../../hooks/organization/useOrganizationProfile'
 import { createCollegeLabDrive } from '../../api/organization/organizationApi'
-import { getBank, BANK_CATEGORIES } from '../../data/interviewBank'
-import { CAMPUS_COMPANIES, CAMPUS_SECTORS, COLLEGE_YEARS, COLLEGE_BRANCHES } from '../../data/campusCompanies'
+import { getBank, BANK_CATEGORIES, TECHNICAL_CATEGORIES, bankCompanyIds } from '../../data/interviewBank'
+import { CAMPUS_COMPANIES, CAMPUS_SECTORS, COLLEGE_PROGRAMMES, yearsFor, roleForStream, defaultQuestionsFor, STREAMS } from '../../data/campusCompanies'
 
 const fieldCls = 'mt-1 w-full h-10 px-3 rounded-lg border border-line bg-card text-[13.5px] text-ink focus:outline-none focus:border-accent'
 const labelCls = 'block text-[12.5px] font-semibold text-ink'
@@ -27,14 +27,18 @@ function CompanyLogo({ company, size = 44 }) {
 function SetupDrawer({ company, onClose, studentChoices }) {
     const navigate = useNavigate()
     const toast = useToast()
-    const [year, setYear] = useState('Final year')
-    const [semester, setSemester] = useState('7')
-    const [branch, setBranch] = useState(COLLEGE_BRANCHES[0])
+    const [programme, setProgramme] = useState(COLLEGE_PROGRAMMES[0].value)
+    const programmeDef = COLLEGE_PROGRAMMES.find((x) => x.value === programme)
+    const stream = programmeDef.stream
+    const yearOptions = yearsFor(programmeDef.years)
+    const [year, setYear] = useState(yearOptions[0].value)
+    const [semester, setSemester] = useState(String(yearOptions[0].semesters[0]))
+    const branch = programme
     const [language, setLanguage] = useState('en')
     const [passingScore, setPassingScore] = useState(60)
     const bank = useMemo(() => getBank(company.id), [company.id])
     // A company with a sourced bank starts with an empty list (the professor picks from the real questions); the others keep the practice set.
-    const [questions, setQuestions] = useState(() => (getBank(company.id) ? [] : company.questions.map((q) => ({ ...q }))))
+    const [questions, setQuestions] = useState(() => (getBank(company.id) ? [] : defaultQuestionsFor('tech', company)))
     const [bankCat, setBankCat] = useState('All')
     const [bankYear, setBankYear] = useState('All')
     const [bankQuery, setBankQuery] = useState('')
@@ -42,8 +46,16 @@ function SetupDrawer({ company, onClose, studentChoices }) {
     const toggleBank = (item) => setQuestions((list) => (list.some((q) => q.text.trim() === item.text)
         ? list.filter((q) => q.text.trim() !== item.text)
         : list.length >= 20 ? list : [...list.filter((q) => q.text.trim()), { text: item.text, topic: item.category, timeLimit: item.category === 'DSA' || item.category === 'System design' ? 240 : 120, followUps: 1 }]))
+    const changeProgramme = (value) => {
+        const def = COLLEGE_PROGRAMMES.find((x) => x.value === value)
+        const opts = yearsFor(def.years)
+        setProgramme(value); setYear(opts[0].value); setSemester(String(opts[0].semesters[0])); setBankCat('All')
+        // New programme, new question set: technical programmes use the company's bank / practice set, others get management / law / finance questions.
+        setQuestions(def.stream === 'tech' ? (getBank(company.id) ? [] : defaultQuestionsFor('tech', company)) : defaultQuestionsFor(def.stream, company))
+    }
+    const allowedCats = stream === 'tech' ? BANK_CATEGORIES : BANK_CATEGORIES.filter((c) => !TECHNICAL_CATEGORIES.includes(c))
     const bankYears = useMemo(() => [...new Set((bank?.items || []).flatMap((i) => i.years))].sort((a, b) => b - a), [bank])
-    const bankRows = useMemo(() => (bank?.items || []).filter((i) => (bankCat === 'All' || i.category === bankCat) && (bankYear === 'All' || i.years.includes(Number(bankYear))) && (!bankQuery.trim() || i.text.toLowerCase().includes(bankQuery.trim().toLowerCase()))), [bank, bankCat, bankYear, bankQuery])
+    const bankRows = useMemo(() => (bank?.items || []).filter((i) => allowedCats.includes(i.category) && (bankCat === 'All' || i.category === bankCat) && (bankYear === 'All' || i.years.includes(Number(bankYear))) && (!bankQuery.trim() || i.text.toLowerCase().includes(bankQuery.trim().toLowerCase()))), [bank, bankCat, bankYear, bankQuery, stream])
     const [emails, setEmails] = useState(() => studentChoices.slice(0, 1))
     const [typed, setTyped] = useState('')
     const [busy, setBusy] = useState(false)
@@ -64,7 +76,7 @@ function SetupDrawer({ company, onClose, studentChoices }) {
         }
         reader.readAsText(file)
     }
-    const yearDef = COLLEGE_YEARS.find((y) => y.value === year)
+    const yearDef = yearOptions.find((y) => y.value === year) || yearOptions[0]
 
     const addEmail = (value) => {
         const e = String(value || '').trim().toLowerCase()
@@ -77,7 +89,7 @@ function SetupDrawer({ company, onClose, studentChoices }) {
         if (busy) return
         setBusy(true)
         try {
-            await createCollegeLabDrive({ company: company.name, role: company.role, year, semester, branch, language, passingScore, questions, emails })
+            await createCollegeLabDrive({ company: company.name, role: roleForStream(stream, company), year, semester, branch, language, passingScore, questions, emails })
             toast.success(`${company.name} drive created. Switch to Student to take it.`)
             onClose(); navigate('/college/drives')
         } catch (err) { toast.error(err.message || 'Could not create the drive.') } finally { setBusy(false) }
@@ -95,30 +107,32 @@ function SetupDrawer({ company, onClose, studentChoices }) {
                 <section>
                     <h3 className='text-[11.5px] font-bold uppercase tracking-wider text-text-secondary mb-2'>1 · Who is it for</h3>
                     <div className='grid grid-cols-2 gap-3'>
+                        <label className={`${labelCls} col-span-2`}>Programme
+                            <select className={fieldCls} value={programme} onChange={(e) => changeProgramme(e.target.value)}>
+                                {[...new Set(COLLEGE_PROGRAMMES.map((x) => x.group))].map((g) => <optgroup key={g} label={g}>{COLLEGE_PROGRAMMES.filter((x) => x.group === g).map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</optgroup>)}
+                            </select></label>
                         <label className={labelCls}>Year of study
-                            <select className={fieldCls} value={year} onChange={(e) => { setYear(e.target.value); setSemester(String(COLLEGE_YEARS.find((y) => y.value === e.target.value).semesters[0])) }}>
-                                {COLLEGE_YEARS.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}
+                            <select className={fieldCls} value={year} onChange={(e) => { setYear(e.target.value); setSemester(String(yearOptions.find((y) => y.value === e.target.value).semesters[0])) }}>
+                                {yearOptions.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}
                             </select></label>
                         <label className={labelCls}>Semester
                             <select className={fieldCls} value={semester} onChange={(e) => setSemester(e.target.value)}>{yearDef.semesters.map((s) => <option key={s} value={s}>Semester {s}</option>)}</select></label>
-                        <label className={`${labelCls} col-span-2`}>Branch / programme
-                            <select className={fieldCls} value={branch} onChange={(e) => setBranch(e.target.value)}>{COLLEGE_BRANCHES.map((b) => <option key={b}>{b}</option>)}</select></label>
                         <label className={labelCls}>Interview language
                             <select className={fieldCls} value={language} onChange={(e) => setLanguage(e.target.value)}><option value='en'>English</option><option value='hi'>Hindi</option><option value='hinglish'>Hinglish</option></select></label>
                         <label className={labelCls}>Passing score (%)
                             <input type='number' min={1} max={100} className={fieldCls} value={passingScore} onChange={(e) => setPassingScore(e.target.value)} /></label>
                     </div>
-                    <p className='mt-2 text-[12px] text-text-secondary'>Freshers only: questions are about coursework, projects and fundamentals, never work experience.</p>
+                    <p className='mt-2 text-[12px] text-text-secondary'>Freshers only. {stream === 'tech' ? 'Technical questions are for engineering and computing programmes.' : `${STREAMS[stream].label} programmes get ${STREAMS[stream].label.toLowerCase()} questions, never DSA or OOPS.`}</p>
                 </section>
 
                 <section>
                     <h3 className='text-[11.5px] font-bold uppercase tracking-wider text-text-secondary mb-2'>2 · Interview questions (editable)</h3>
-                    {bank ? (
+                    {bank && (stream === 'tech' || bank.items.some((i) => allowedCats.includes(i.category))) ? (
                         <div className='rounded-xl border border-line bg-bg p-3 mb-3'>
                             <p className='flex items-center gap-1.5 text-[13px] font-semibold text-ink'><BookOpen size={14} /> {company.name} question bank · {bank.items.length} questions reported by real candidates</p>
                             <p className='text-[12px] text-text-secondary mt-0.5'>Taken from {bank.sources.length} public interview write-ups ({bankYears.length ? `${bankYears[bankYears.length - 1]}–${bankYears[0]}` : 'undated'}). Self-reported, lightly cleaned. Tick the ones this drive should ask.</p>
                             <div className='flex flex-wrap gap-1.5 mt-2.5'>
-                                {['All', ...BANK_CATEGORIES.filter((c) => bank.items.some((i) => i.category === c))].map((c) => (
+                                {['All', ...allowedCats.filter((c) => bank.items.some((i) => i.category === c))].map((c) => (
                                     <button key={c} type='button' aria-pressed={bankCat === c} onClick={() => setBankCat(c)} className={`px-2.5 min-h-[28px] rounded-full text-[12px] font-semibold border ${bankCat === c ? 'bg-ink text-white border-ink' : 'bg-card text-text-secondary border-line hover:border-accent'}`}>{c}</button>
                                 ))}
                             </div>
@@ -147,7 +161,7 @@ function SetupDrawer({ company, onClose, studentChoices }) {
                             </ul>
                         </div>
                     ) : (
-                        <p className='mb-3 rounded-xl border border-line bg-bg px-3 py-2 text-[12px] text-text-secondary'>A sourced question bank for {company.name} is still being collected. These are curated fresher practice questions in its style; edit, add, or use AI / CSV.</p>
+                        <p className='mb-3 rounded-xl border border-line bg-bg px-3 py-2 text-[12px] text-text-secondary'>{stream !== 'tech' ? `These ${STREAMS[stream].label.toLowerCase()} questions are written for this programme. Edit, add, or use AI / CSV.` : `A sourced question bank for ${company.name} is still being collected. These are curated fresher practice questions in its style; edit, add, or use AI / CSV.`}</p>
                     )}
                     <ol className='space-y-2.5'>
                         {questions.map((q, i) => (

@@ -1,0 +1,43 @@
+// Questions candidates publicly reported in Cognizant interviews (GeeksforGeeks interview experiences). Self-reported, lightly cleaned.
+// Item: [question, category, round, [years], [source indexes]]
+import { geeksforgeeks } from './util.js'
+export const sources = geeksforgeeks([
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-genc-next-interview-experience-on-campus-2/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-interview-experience-for-genc-next-role-on-campus/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-interview-experience-genc-next-role-2025/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-genc-interview-experience-on-campus-2023-3/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-genc-next-hiring-experience-2025-26-batch-on-campus/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-genc-elevate-interview-experience-on-campus-4/',
+    'https://www.geeksforgeeks.org/interview-experiences/cognizant-genc-interview-experience-on-campus-2022-2/',
+])
+export const items = [
+  ["Write a program to convert a 24-hour time to 12-hour format.", "DSA", "Online assessment", [], [0]],
+  ["Write a program to extract years from a given text.", "DSA", "Online assessment", [], [0]],
+  ["Write code to sort data with an algorithm of your choice while sharing your screen.", "DSA", "Technical", [2025], [0,2]],
+  ["How would you identify whether a linked list is circular?", "DSA", "Technical", [], [0]],
+  ["Write a program to print the frequency of each character in a string.", "DSA", "Technical", [2025,2026], [4]],
+  ["Write code to find the square root of a number using binary search.", "DSA", "Technical", [2025,2026], [4]],
+  ["Write a program to find the nth Fibonacci number.", "DSA", "Technical", [2023], [3,5]],
+  ["How do you perform a RIGHT JOIN in SQL?", "DBMS", "Technical", [], [0]],
+  ["Write SQL queries using joins, GROUP BY and aggregate functions over a given schema.", "DBMS", "Technical", [2025,2026], [0,2,4]],
+  ["What is the difference between DELETE, DROP and TRUNCATE?", "DBMS", "Technical", [2025,2026], [0,4]],
+  ["What is the difference between UNION and UNION ALL?", "DBMS", "Technical", [], [0]],
+  ["What is an index and why is it used? What are clustered and non-clustered indexes?", "DBMS", "Technical", [2025,2026], [0,1,4]],
+  ["What are the normal forms, and what is normalization?", "DBMS", "Technical", [2025], [0,2,5]],
+  ["What are the OOP principles, and how do they apply in real life and in your projects?", "OOP", "Technical", [2025,2026], [0,2,4,5]],
+  ["What is the difference between runtime (overriding) and static (overloading) polymorphism?", "OOP", "Technical", [], [0]],
+  ["What is an interface in Java?", "OOP", "Technical", [], [5]],
+  ["What is the difference between call by value and call by reference?", "Language", "Technical", [], [0]],
+  ["What is the difference between a shallow copy and a deep copy?", "Language", "Technical", [], [0]],
+  ["Is the main function necessary, and can a C program compile without it?", "Language", "Technical", [], [0]],
+  ["What is the difference between a list and a tuple in Python?", "Language", "Technical", [], [0]],
+  ["What is exception handling in Java?", "Language", "Technical", [2025,2026], [4,5]],
+  ["What is multithreading in Java?", "Language", "Technical", [2025,2026], [4]],
+  ["Describe your internship role and the tech stack you used.", "Projects", "Technical", [], [0]],
+  ["Explain one of your projects in detail, including your role, tech stack and challenges.", "Projects", "Technical", [2022,2025], [1,2,6]],
+  ["Tell me about yourself.", "Behavioural", "Technical", [2022,2023,2025,2026], [0,3,4,5,6]],
+  ["How would you motivate a team to complete a task?", "Behavioural", "Technical", [], [1]],
+  ["Why do you want to join Cognizant, and why should we hire you?", "HR", "HR", [2022], [0,5,6]],
+  ["Are you willing to relocate, and are you comfortable working night shifts?", "HR", "HR", [2023,2025,2026], [0,1,3,4,5]],
+  ["What are your strengths and weaknesses?", "HR", "HR", [], [5]],
+]
