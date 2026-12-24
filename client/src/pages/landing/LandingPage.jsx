@@ -6,6 +6,9 @@ import { IMG, VIDEO } from './landingAssets'
 import { ReportMock, RankingMock } from './LandingMocks'
 import { submitPlatformEnquiry } from '../../api/enquiriesApi'
 import LandingNav from './LandingNav'
+import EcosystemInfographic from './EcosystemInfographic'
+import SecurityInfographic from './SecurityInfographic'
+import './landing-info.css'
 
 // The redesigned WorkmateIQ front page. The layout, copy, motion and colours come from the design export
 // ("WorkmateIQ Redesign"); the data below drives its interactive parts (product tour, step cards, audience
@@ -14,8 +17,6 @@ import LandingNav from './LandingNav'
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@workmateiq.com'
 const TAB_INTERVAL_MS = 6000
 
-const CAPABILITIES = ['AI interviews', 'Live proctoring', 'Resume-informed questions', 'Role benchmarks', 'Candidate ranking',
-    'Exportable reports', 'Placement readiness', 'Personal feedback', 'HR & technical modes']
 const VALUES = ['Fairness', 'Transparency', 'Security', 'Better hiring experience']
 
 const TOUR = [
@@ -66,10 +67,6 @@ const ENQUIRY_KINDS = [
     { id: 'CANDIDATE', label: 'Candidate', org: 'College or current company' },
 ]
 
-const SECURITY = [
-    { t: 'Single-person check', d: 'Flags a second face in frame' }, { t: 'Window lock', d: 'Logs every tab or app switch' },
-    { t: 'Anti-paste monitor', d: 'Flags pasted AI or notes' }, { t: 'Encrypted storage', d: 'Recordings and reports at rest' },
-]
 
 const JOURNEY = [
     { n: '01', t: 'Discover', d: 'See how WorkmateIQ fits your hiring, placement or prep flow.' },
@@ -124,7 +121,6 @@ export default function LandingPage() {
     }
 
     // Values the markup binds to (named as in the design so the markup stays a direct translation of it).
-    const marquee = CAPABILITIES.concat(CAPABILITIES)
     const values = VALUES
     const tabs = TOUR.map((t, i) => {
         const on = i === tab
@@ -143,7 +139,6 @@ export default function LandingPage() {
         return { label: o.label, on: on ? 'true' : 'false', bg: on ? '#A3123A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#3A2C31', bd: on ? '#A3123A' : '#EAD9DE', pick: () => setKind(o.id) }
     })
     const orgLabel = ENQUIRY_KINDS.find((o) => o.id === kind).org
-    const sec = SECURITY
     const journey = JOURNEY
 
     return (
@@ -401,13 +396,6 @@ export default function LandingPage() {
 </div>
 </div>
 
-<div className="mqwrap" aria-label="Capabilities" style={{ position: "relative", borderTop: "1px solid #F3E8EB", borderBottom: "1px solid #F3E8EB", background: "#FFFFFF", padding: "18px 0", overflow: "hidden" }}>
-<div className="mq" style={{ whiteSpace: "nowrap", gap: "0" }}>{(marquee).map((m, __i1) => (<Fragment key={__i1}>
-<span style={{ display: "inline-flex", alignItems: "center", gap: "10px", marginRight: "14px", padding: "9px 18px", borderRadius: "999px", background: "#FFF6F4", color: "#4A3A41", fontSize: "15px", fontWeight: "500" }}>
-<span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#E94B6A" }}></span>
-{m}</span>
-</Fragment>))}</div>
-</div>
 </section>
 
 {/* ABOUT bento */}
@@ -456,30 +444,18 @@ export default function LandingPage() {
 {" — for the people hiring and the people being hired."}</p>
 </article>
 
-<article className="tile s5 rv" style={{ background: "#FFFFFF", border: "1px solid #F3E8EB", padding: "28px", minHeight: "260px" }}>
-<div style={{ fontSize: "13px", fontWeight: "600", color: "#A3123A", letterSpacing: "0.08em" }}>{"CONNECTED ECOSYSTEM"}</div>
+<article className="tile s5 rv" style={{ background: "linear-gradient(150deg, #FFF1F3, #FFE7DC)", border: "1px solid #F8DCD9", padding: "26px", minHeight: "260px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+<div style={{ fontSize: "13px", fontWeight: "600", letterSpacing: "0.08em", color: "#A3123A" }}>{"WHAT WE STAND FOR"}</div>
 
-<div className="landing-ecosystem" style={{ position: "relative", height: "170px", marginTop: "14px" }}>
-<svg aria-hidden="true" viewBox="0 0 400 170" preserveAspectRatio="none" style={{ position: "absolute", inset: "0", width: "100%", height: "100%" }}>
-<path className="flow" d="M70 35 C 150 35, 150 85, 200 85" fill="none" stroke="#E94B6A" strokeWidth="2"></path>
-
-<path className="flow" d="M70 135 C 150 135, 150 85, 200 85" fill="none" stroke="#FF9466" strokeWidth="2"></path>
-
-<path className="flow" d="M200 85 C 260 85, 260 85, 330 85" fill="none" stroke="#F5B53F" strokeWidth="2"></path>
-</svg>
-
-<span style={{ position: "absolute", left: "0", top: "16px", background: "#FFF1F3", color: "#8A0E33", fontSize: "13px", fontWeight: "600", padding: "7px 12px", borderRadius: "12px" }}>{"Organizations"}</span>
-
-<span style={{ position: "absolute", left: "0", bottom: "16px", background: "#FFF0E8", color: "#8F330A", fontSize: "13px", fontWeight: "600", padding: "7px 12px", borderRadius: "12px" }}>{"Colleges"}</span>
-
-<span className="node" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: "62px", height: "62px", borderRadius: "50%", background: "#FFFFFF", border: "1px solid #F3DDE3", display: "flex", alignItems: "center", justifyContent: "center" }}>
-<img src={IMG.logo} alt="" style={{ width: "50px", height: "50px", borderRadius: "50%" }} /></span>
-
-<span style={{ position: "absolute", right: "0", top: "50%", transform: "translateY(-50%)", background: "#FFF6E3", color: "#7A5200", fontSize: "13px", fontWeight: "600", padding: "7px 12px", borderRadius: "12px" }}>{"Candidates"}</span>
-</div>
+<ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "10px" }}>{(values).map((v, __i1) => (<Fragment key={__i1}>
+<li style={{ display: "flex", alignItems: "center", gap: "12px", background: "rgba(255,255,255,0.8)", borderRadius: "14px", padding: "11px 14px", fontWeight: "500" }}>
+<span className="gb" style={{ width: "24px", height: "24px", borderRadius: "50%", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "12px" }}>{"✓"}</span>
+{v}</li>
+</Fragment>))}</ul>
 </article>
 
-<article className="tile s4 rv" style={{ minHeight: "320px", background: "#F6EEF0" }}>
+
+<article className="tile s6 rv" style={{ minHeight: "340px", background: "#F6EEF0" }}>
 <img className="cover" src={IMG.photoCampus} alt="College students walking on campus" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
 <div style={{ position: "absolute", inset: "0", background: "linear-gradient(180deg, rgba(31,20,23,0) 45%, rgba(31,20,23,0.75) 100%)" }}></div>
 
@@ -490,7 +466,7 @@ export default function LandingPage() {
 </div>
 </article>
 
-<article className="tile s4 rv" style={{ minHeight: "320px", background: "#F6EEF0" }}>
+<article className="tile s6 rv" style={{ minHeight: "340px", background: "#F6EEF0" }}>
 <img className="cover" src={IMG.photoCandidateLaptop} alt="Student practising an interview on a laptop" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
 <div style={{ position: "absolute", inset: "0", background: "linear-gradient(180deg, rgba(31,20,23,0) 45%, rgba(31,20,23,0.75) 100%)" }}></div>
 
@@ -501,17 +477,10 @@ export default function LandingPage() {
 </div>
 </article>
 
-<article className="tile s4 rv" style={{ background: "linear-gradient(150deg, #FFF1F3, #FFE7DC)", border: "1px solid #F8DCD9", padding: "26px", minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-<div style={{ fontSize: "13px", fontWeight: "600", letterSpacing: "0.08em", color: "#A3123A" }}>{"WHAT WE STAND FOR"}</div>
-
-<ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "10px" }}>{(values).map((v, __i1) => (<Fragment key={__i1}>
-<li style={{ display: "flex", alignItems: "center", gap: "12px", background: "rgba(255,255,255,0.8)", borderRadius: "14px", padding: "11px 14px", fontWeight: "500" }}>
-<span className="gb" style={{ width: "24px", height: "24px", borderRadius: "50%", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "12px" }}>{"✓"}</span>
-{v}</li>
-</Fragment>))}</ul>
-</article>
 </div>
 </section>
+
+<EcosystemInfographic />
 
 {/* PRODUCT TOUR (generated platform images) */}
 
@@ -814,45 +783,7 @@ export default function LandingPage() {
 
 {/* SECURITY */}
 
-<section className="pad" style={{ maxWidth: "1320px", margin: "0 auto", padding: "110px 40px" }}>
-<div style={{ display: "flex", flexWrap: "wrap", gap: "56px", alignItems: "center" }}>
-<div style={{ flex: "1 1 440px", minWidth: "0" }}>
-<p className="rv" style={{ margin: "0 0 14px", fontSize: "13px", fontWeight: "600", letterSpacing: "0.1em", color: "#0B6B52" }}>{"ENTERPRISE SECURITY"}</p>
-
-<h2 className="h2 rv" style={{ margin: "0", fontWeight: "600", fontSize: "46px", lineHeight: "1.12", letterSpacing: "-0.035em" }}>{"A score only matters if the interview was "}
-<span className="gt">{"honest."}</span>
-</h2>
-
-<p className="rv" style={{ margin: "18px 0 0", color: "#5E4E55", fontSize: "17px", maxWidth: "520px" }}>{"Proctoring runs through every session. Data is handled with SOC 2-aligned practices, encrypted storage and controlled access at every layer."}</p>
-
-<div className="rv" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginTop: "26px" }}>{(sec).map((s, __i1) => (<Fragment key={__i1}>
-<div style={{ background: "#FFFFFF", border: "1px solid #F3E8EB", borderRadius: "18px", padding: "16px", boxShadow: "0 10px 30px -24px rgba(90,20,40,0.4)" }}>
-<div style={{ fontWeight: "600" }}>{s.t}</div>
-
-<div style={{ fontSize: "13.5px", color: "#6B5A61", marginTop: "2px" }}>{s.d}</div>
-</div>
-</Fragment>))}</div>
-</div>
-
-<div className="rvs landing-security-visual" style={{ flex: "0 1 440px", minWidth: "0", margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center", gap: "20px" }}>
-<div style={{ position: "relative", width: "320px", height: "320px", borderRadius: "50%", background: "radial-gradient(circle, #FFF1F3, #FFFFFF 70%)", border: "1px solid #F3E8EB", display: "flex", alignItems: "center", justifyContent: "center" }}>
-<div aria-hidden="true" className="sweep" style={{ position: "absolute", inset: "0", borderRadius: "50%", background: "conic-gradient(from 0deg, rgba(233,75,106,0.22), transparent 25%)" }}></div>
-
-<div aria-hidden="true" style={{ position: "absolute", inset: "52px", borderRadius: "50%", border: "1px dashed #EBC9D2" }}></div>
-
-<div className="ring" style={{ position: "relative", width: "196px", height: "196px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-<div style={{ width: "164px", height: "164px", borderRadius: "50%", background: "#FFFFFF", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-<span style={{ fontWeight: "600", fontSize: "48px", letterSpacing: "-0.04em", lineHeight: "1" }}>{"76%"}</span>
-
-<span style={{ fontSize: "12.5px", color: "#7A6870", marginTop: "4px" }}>{"Interview readiness"}</span>
-</div>
-</div>
-</div>
-
-<p style={{ margin: "0", textAlign: "center", fontSize: "14px", color: "#6B5A61", maxWidth: "320px" }}>{"A combined score from communication, problem solving and technical performance — generated instantly."}</p>
-</div>
-</div>
-</section>
+<SecurityInfographic />
 
 {/* JOURNEY */}
 

@@ -456,3 +456,6 @@
 .wiq-landing .atsico{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#A3123A,#E94B6A);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .wiq-landing .mpanel .mats{display:flex;align-items:center;gap:10px;color:#A3123A;font-weight:650}
 .wiq-landing .navmid a,.wiq-landing .atsbtn{white-space:nowrap}
+
+.wiq-landing .s6{grid-column:span 6}
+@media (max-width:980px){.wiq-landing .s6{grid-column:span 12}}
