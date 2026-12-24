@@ -14,6 +14,7 @@ export async function resolveWorkspacePath(user) {
     if (!isOrgAdmin) return '/platform/dashboard'
     try {
         const profile = await getOrganizationProfile()
+        if (profile?.isTestLab && user.roles?.includes('CANDIDATE')) return '/test-lab'
         if (profile?.type === 'COLLEGE') return '/college/dashboard'
         if (profile?.type === 'CANDIDATE') return '/candidate/dashboard'
         // Internal sandbox: one login, two hats (HR and candidate), chosen on /test-lab

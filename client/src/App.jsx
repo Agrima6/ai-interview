@@ -45,6 +45,7 @@ import TestLabSwitcher from './components/TestLabSwitcher'
 const OaApprovalsPage = lazy(() => import('./pages/oa/OaApprovalsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const CollegeDashboard = lazy(() => import('./pages/college/CollegeDashboard'))
+const CompanyDrivesPage = lazy(() => import('./pages/college/CompanyDrivesPage'))
 const ExamDrivesPage = lazy(() => import('./pages/college/ExamDrivesPage'))
 const ExamDetailPage = lazy(() => import('./pages/college/ExamDetailPage'))
 const CollegeResultsPage = lazy(() => import('./pages/college/CollegeResultsPage'))
@@ -222,6 +223,7 @@ function App() {
 
       {/* College Portal Routes */}
       <Route path='/college/dashboard' element={<RequireClientAuth><CollegeDashboard/></RequireClientAuth>}/>
+      <Route path='/college/company-drives' element={<RequireClientAuth><CompanyDrivesPage/></RequireClientAuth>}/>
       <Route path='/college/drives' element={<RequireClientAuth><ExamDrivesPage/></RequireClientAuth>}/>
       <Route path='/college/drives/:id' element={<RequireClientAuth><ExamDetailPage/></RequireClientAuth>}/>
       <Route path='/college/question-sets' element={<RequireClientAuth><QuestionSetsPage/></RequireClientAuth>}/>

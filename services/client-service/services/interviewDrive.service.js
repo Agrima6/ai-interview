@@ -964,6 +964,36 @@ export const createTestLabInterview = async (tenantId, user, { title, roleCatego
     return { driveId: String(drive._id), title: cleanTitle }
 }
 
+/** College lab only: a company-style campus drive (questions chosen in the UI) with the chosen student emails already on its roster. */
+export const createCollegeLabDrive = async (tenantId, input = {}) => {
+    const org = await clientRepo.findById(tenantId).catch(() => null)
+    if (!org?.isTestLab || org.type !== "COLLEGE") throw new ApiError(403, "FORBIDDEN", "Company drives can only be created in the College Lab.")
+    const text = (v, max) => String(v || "").trim().slice(0, max)
+    const company = text(input.company, 60), role = text(input.role, 80)
+    if (!company || !role) throw new ApiError(400, "VALIDATION_ERROR", "Choose a company and a role.")
+    const questions = (Array.isArray(input.questions) ? input.questions : []).slice(0, 20)
+        .map((q) => ({ id: crypto.randomBytes(4).toString("hex"), text: text(q?.text, 600), topic: text(q?.topic, 60) || "General", timeLimit: Math.min(Math.max(Number(q?.timeLimit) || 120, 30), 600), followUps: Math.min(Math.max(Math.round(Number(q?.followUps ?? 1)), 0), 3) }))
+        .filter((q) => q.text)
+    if (!questions.length) throw new ApiError(400, "VALIDATION_ERROR", "Add at least one question.")
+    const emails = [...new Set((Array.isArray(input.emails) ? input.emails : []).map((e) => text(e, 120).toLowerCase()).filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))].slice(0, 50)
+    if (!emails.length) throw new ApiError(400, "VALIDATION_ERROR", "Choose at least one student email.")
+    const year = text(input.year, 30) || "Final year", semester = text(input.semester, 10), branch = text(input.branch, 80) || "Computer Science & Engineering"
+    const lang = ["en", "hi", "hinglish"].includes(input.language) ? input.language : "en"
+    const period = { startDate: new Date(Date.now() - 86400000), expiryDate: new Date("2099-12-31T23:59:59.000Z") }
+    const batch = [year, semester && `Sem ${semester}`].filter(Boolean).join(" · ")
+    const candidates = emails.map((email) => ({
+        id: `cl-${crypto.randomBytes(6).toString("hex")}`, name: email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), email,
+        status: "SCHEDULED", interviewSlot: new Date(Date.now() + 5 * 60 * 1000), aiScore: 0, malpracticeFlags: 0, violations: [], preferredLanguage: lang, demoAlwaysLive: true, branch, batch,
+    }))
+    const title = `${role} (${company} campus drive)`.slice(0, 120)
+    const drive = await InterviewDrive.create({
+        tenantId, title, roleCategory: "CAMPUS_PLACEMENT", department: branch, experienceLevel: batch || year, roundType: "Technical", driveKind: "EXAM",
+        status: "ACTIVE", ...period, totalRounds: 1, currentRound: 1, questions, customQuestionsList: questions, passingThreshold: Math.min(Math.max(Number(input.passingScore) || 60, 1), 100),
+        rounds: [{ roundNumber: 1, title: `Round 1: ${company} mock interview`, type: "Technical", status: "ACTIVE", ...period, questionMode: "CUSTOM", questions, customQuestions: questions, passingThreshold: Math.min(Math.max(Number(input.passingScore) || 60, 1), 100), candidates }],
+    })
+    return { driveId: String(drive._id), title, students: emails.length }
+}
+
 export const findOwnRosterEntry = async (tenantId, email, driveId, roundNumber) => {
     if (!tenantId || !email) throw new ApiError(403, "FORBIDDEN", "Candidate context is missing.")
     requireValidObjectId(driveId, "DRIVE_NOT_FOUND", "Interview drive not found.")

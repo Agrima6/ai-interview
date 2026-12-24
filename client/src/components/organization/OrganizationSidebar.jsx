@@ -16,7 +16,7 @@ function OrganizationSidebar({ profile, profileLoading, mobileOpen, onClose }) {
     const navigate = useNavigate()
     const location = useLocation()
 
-    const navItems = getNavigationForPath(location.pathname, profile?.type)
+    const navItems = getNavigationForPath(location.pathname, profile?.type, Boolean(profile?.isTestLab))
     const teamPath = navItems.find((item) => item.key === 'team')?.path
 
     const handleLogout = async () => {

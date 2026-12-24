@@ -1,7 +1,7 @@
-import { LayoutDashboard, ListChecks, FileQuestion, UsersRound, Mail, BarChart3, Settings, ClipboardCheck, Receipt } from 'lucide-react'
+import { Building, LayoutDashboard, ListChecks, FileQuestion, UsersRound, Mail, BarChart3, Settings, ClipboardCheck, Receipt } from 'lucide-react'
 import { organizationPermissions } from '../permissions/organizationPermissions'
 
-export function getNavigationForPath(pathname = '', profileType = '') {
+export function getNavigationForPath(pathname = '', profileType = '', isTestLab = false) {
     let prefix = '/platform/client'
     if (pathname.startsWith('/college')) {
         prefix = '/college'
@@ -31,6 +31,7 @@ export function getNavigationForPath(pathname = '', profileType = '') {
     return [
         { key: 'dashboard', label: 'Dashboard', path: `${prefix}/dashboard`, icon: LayoutDashboard, permission: organizationPermissions.dashboard },
         { key: 'drives', label: drivesLabel, path: `${prefix}/drives`, icon: ListChecks, permission: organizationPermissions.drives },
+        ...(isCollege && isTestLab ? [{ key: 'company-drives', label: 'Company Drives', path: '/college/company-drives', icon: Building, permission: organizationPermissions.drives }] : []),
         ...onlineAssessment,
         { key: 'question-sets', label: 'Question Sets', path: `${prefix}/question-sets`, icon: FileQuestion, permission: organizationPermissions.drives },
         { key: 'candidates', label: isCollege ? 'Students' : 'Candidates', path: `${prefix}/candidates`, icon: UsersRound, permission: organizationPermissions.candidates },
