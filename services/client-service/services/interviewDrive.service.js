@@ -875,8 +875,9 @@ export const getMyInterviews = async (tenantId, email) => {
             if (!candidate) continue
 
             const blueCollarDrive = isBlueCollar(drive.roleCategory)
-            const hasResume = Boolean(candidate.resumeFilename)
-            const hasSlot = Boolean(candidate.interviewSlot)
+            const testLab = Boolean(org?.isTestLab)
+            const hasResume = Boolean(candidate.resumeFilename) || testLab
+            const hasSlot = Boolean(candidate.interviewSlot) || testLab
             const isPendingApplication = !hasSlot || (!hasResume && !blueCollarDrive)
 
             results.push({
@@ -895,7 +896,7 @@ export const getMyInterviews = async (tenantId, email) => {
                 interviewSlot: candidate.interviewSlot,
                 candidateStatus: candidate.status,
                 attemptedDate: candidate.attemptedDate,
-                demoAlwaysLive: candidate.demoAlwaysLive || false,
+                demoAlwaysLive: candidate.demoAlwaysLive || testLab,
                 companyName: org?.name || null,
                 brand: org ? orgBrand(org) : null,
                 aiScore: candidate.aiScore,
@@ -950,6 +951,8 @@ export const findOwnRosterEntry = async (tenantId, email, driveId, roundNumber) 
     if (!round) throw new ApiError(404, "ROUND_NOT_FOUND", "Round not found.")
     const candidate = round.candidates?.find((c) => c.email?.toLowerCase() === email.toLowerCase())
     if (!candidate) throw new ApiError(404, "NOT_APPLIED", "You have not applied to this interview.")
+    // Sandbox organization: every candidate behaves like the standing demo candidate (in memory; also persisted by later saves).
+    if (!candidate.demoAlwaysLive && (await clientRepo.findById(tenantId).catch(() => null))?.isTestLab) candidate.demoAlwaysLive = true
     return { drive, round, candidate }
 }
 

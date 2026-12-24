@@ -40,6 +40,9 @@ const clientSchema = new mongoose.Schema({
     },
     status: { type: String, enum: ["PENDING", "ACTIVE", "SUSPENDED", "REJECTED"], default: "PENDING" },
     subdomain: { type: String, default: null },
+    // Internal sandbox organization (scripts seed-test-lab-org.js): every candidate in it is always live, needs no slot and no
+    // resume, and can read their own evaluation report. Never set by any customer-facing flow.
+    isTestLab: { type: Boolean, default: false },
 }, { timestamps: true })
 
 clientSchema.index({ tenantId: 1, status: 1 })
