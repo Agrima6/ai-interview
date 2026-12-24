@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building, Plus, Trash2, Check, Wand2, Upload, Download } from 'lucide-react'
+import { Building, Plus, Trash2, Check, Wand2, Upload, Download, ExternalLink, BookOpen } from 'lucide-react'
 import OrganizationLayout from '../../components/organization/OrganizationLayout'
 import { Button, Card, Drawer, EmptyState, SearchInput, useToast } from '../../components/ui'
 import AiQuestionDraftModal from '../../components/organization/AiQuestionDraftModal'
@@ -8,6 +8,7 @@ import { parseCsv, downloadCsv } from '../../utils/candidateCsv'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useOrganizationProfile } from '../../hooks/organization/useOrganizationProfile'
 import { createCollegeLabDrive } from '../../api/organization/organizationApi'
+import { getBank, BANK_CATEGORIES } from '../../data/interviewBank'
 import { CAMPUS_COMPANIES, CAMPUS_SECTORS, COLLEGE_YEARS, COLLEGE_BRANCHES } from '../../data/campusCompanies'
 
 const fieldCls = 'mt-1 w-full h-10 px-3 rounded-lg border border-line bg-card text-[13.5px] text-ink focus:outline-none focus:border-accent'
@@ -31,7 +32,18 @@ function SetupDrawer({ company, onClose, studentChoices }) {
     const [branch, setBranch] = useState(COLLEGE_BRANCHES[0])
     const [language, setLanguage] = useState('en')
     const [passingScore, setPassingScore] = useState(60)
-    const [questions, setQuestions] = useState(() => company.questions.map((q) => ({ ...q })))
+    const bank = useMemo(() => getBank(company.id), [company.id])
+    // A company with a sourced bank starts with an empty list (the professor picks from the real questions); the others keep the practice set.
+    const [questions, setQuestions] = useState(() => (getBank(company.id) ? [] : company.questions.map((q) => ({ ...q }))))
+    const [bankCat, setBankCat] = useState('All')
+    const [bankYear, setBankYear] = useState('All')
+    const [bankQuery, setBankQuery] = useState('')
+    const inList = (text) => questions.some((q) => q.text.trim() === text)
+    const toggleBank = (item) => setQuestions((list) => (list.some((q) => q.text.trim() === item.text)
+        ? list.filter((q) => q.text.trim() !== item.text)
+        : list.length >= 20 ? list : [...list.filter((q) => q.text.trim()), { text: item.text, topic: item.category, timeLimit: item.category === 'DSA' || item.category === 'System design' ? 240 : 120, followUps: 1 }]))
+    const bankYears = useMemo(() => [...new Set((bank?.items || []).flatMap((i) => i.years))].sort((a, b) => b - a), [bank])
+    const bankRows = useMemo(() => (bank?.items || []).filter((i) => (bankCat === 'All' || i.category === bankCat) && (bankYear === 'All' || i.years.includes(Number(bankYear))) && (!bankQuery.trim() || i.text.toLowerCase().includes(bankQuery.trim().toLowerCase()))), [bank, bankCat, bankYear, bankQuery])
     const [emails, setEmails] = useState(() => studentChoices.slice(0, 1))
     const [typed, setTyped] = useState('')
     const [busy, setBusy] = useState(false)
@@ -101,6 +113,42 @@ function SetupDrawer({ company, onClose, studentChoices }) {
 
                 <section>
                     <h3 className='text-[11.5px] font-bold uppercase tracking-wider text-text-secondary mb-2'>2 · Interview questions (editable)</h3>
+                    {bank ? (
+                        <div className='rounded-xl border border-line bg-bg p-3 mb-3'>
+                            <p className='flex items-center gap-1.5 text-[13px] font-semibold text-ink'><BookOpen size={14} /> {company.name} question bank · {bank.items.length} questions reported by real candidates</p>
+                            <p className='text-[12px] text-text-secondary mt-0.5'>Taken from {bank.sources.length} public interview write-ups ({bankYears.length ? `${bankYears[bankYears.length - 1]}–${bankYears[0]}` : 'undated'}). Self-reported, lightly cleaned. Tick the ones this drive should ask.</p>
+                            <div className='flex flex-wrap gap-1.5 mt-2.5'>
+                                {['All', ...BANK_CATEGORIES.filter((c) => bank.items.some((i) => i.category === c))].map((c) => (
+                                    <button key={c} type='button' aria-pressed={bankCat === c} onClick={() => setBankCat(c)} className={`px-2.5 min-h-[28px] rounded-full text-[12px] font-semibold border ${bankCat === c ? 'bg-ink text-white border-ink' : 'bg-card text-text-secondary border-line hover:border-accent'}`}>{c}</button>
+                                ))}
+                            </div>
+                            <div className='flex gap-2 mt-2'>
+                                <input aria-label='Search the bank' placeholder='Search questions…' value={bankQuery} onChange={(e) => setBankQuery(e.target.value)} className={`${fieldCls} mt-0 flex-1 h-9`} />
+                                <select aria-label='Year' value={bankYear} onChange={(e) => setBankYear(e.target.value)} className={`${fieldCls} mt-0 w-28 h-9`}><option value='All'>Any year</option>{bankYears.map((y) => <option key={y}>{y}</option>)}</select>
+                            </div>
+                            <ul className='mt-2 max-h-72 overflow-y-auto space-y-1.5 pr-1'>
+                                {bankRows.map((i) => {
+                                    const on = inList(i.text)
+                                    return (
+                                        <li key={i.id} className={`flex gap-2.5 items-start rounded-lg border p-2.5 ${on ? 'border-accent bg-accent/5' : 'border-line bg-card'}`}>
+                                            <input type='checkbox' checked={on} onChange={() => toggleBank(i)} aria-label={`Use: ${i.text}`} className='mt-1 accent-[var(--color-accent,#C8161D)]' />
+                                            <div className='min-w-0 flex-1'>
+                                                <p className='text-[13px] text-ink'>{i.text}</p>
+                                                <p className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-text-secondary'>
+                                                    <span className='font-semibold'>{i.category}</span><span>· {i.round}</span>
+                                                    <span>· {i.years.length ? i.years.join(', ') : 'year not stated'}</span>
+                                                    {i.sources.slice(0, 2).map((s, k) => <a key={k} href={s.url} target='_blank' rel='noreferrer' title={s.label} className='inline-flex items-center gap-0.5 text-accent hover:underline'>source{i.sources.length > 1 ? ` ${k + 1}` : ''} <ExternalLink size={10} /></a>)}
+                                                </p>
+                                            </div>
+                                        </li>
+                                    )
+                                })}
+                                {bankRows.length === 0 && <li className='text-[12.5px] text-text-secondary py-3 text-center'>No question matches.</li>}
+                            </ul>
+                        </div>
+                    ) : (
+                        <p className='mb-3 rounded-xl border border-line bg-bg px-3 py-2 text-[12px] text-text-secondary'>A sourced question bank for {company.name} is still being collected. These are curated fresher practice questions in its style; edit, add, or use AI / CSV.</p>
+                    )}
                     <ol className='space-y-2.5'>
                         {questions.map((q, i) => (
                             <li key={i} className='rounded-xl border border-line bg-card p-3'>
