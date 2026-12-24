@@ -57,6 +57,7 @@ router.post("/candidate/me/interviews/:id/rounds/:roundNumber/apply", authentica
 router.patch("/candidate/me/interviews/:id/rounds/:roundNumber/reschedule", authenticate, driveController.rescheduleCandidateSlot)
 router.post("/candidate/me/interviews/:id/rounds/:roundNumber/violations", authenticate, driveController.recordCandidateViolation)
 router.post("/candidate/me/interviews/:id/rounds/:roundNumber/complete", authenticate, driveController.completeCandidateInterview)
+router.post("/candidate/me/test-lab/interviews", authenticate, driveController.createTestLabInterview)
 router.get("/candidate/me/interviews/:id/rounds/:roundNumber/test-report", authenticate, driveController.getTestLabReport)
 router.post("/candidate/me/interviews/:id/rounds/:roundNumber/agent-session", authenticate, driveController.startAgentInterview)
 router.post("/candidate/me/interviews/:id/rounds/:roundNumber/agent-complete", authenticate, driveController.completeAgentInterview)

@@ -6,9 +6,11 @@ import {
 } from 'lucide-react'
 import { Card, Badge, Skeleton, EmptyState, Button, Pagination } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth.jsx'
-import { getMyInterviews, getTestLabReport } from '../../api/organization/organizationApi'
+import { getMyInterviews, getTestLabReport, createTestLabInterview } from '../../api/organization/organizationApi'
 import CandidateDetailModal from '../../components/organization/CandidateDetailModal'
 import { useToast } from '../../components/ui/Toast'
+import { useIsTestLab } from '../../components/TestLabSwitcher'
+import Modal from '../../components/ui/Modal'
 import CompleteApplicationModal from '../../components/candidate/CompleteApplicationModal'
 import RescheduleSlotModal from '../../components/candidate/RescheduleSlotModal'
 import DeviceCheckModal from '../../components/candidate/DeviceCheckModal'
@@ -77,6 +79,19 @@ export default function CandidateRoomPage() {
     const [interviews, setInterviews] = useState([])
     const [loading, setLoading] = useState(true)
     const toast = useToast()
+    const isTestLab = useIsTestLab()
+    const [newTest, setNewTest] = useState(null)       // { title, roleCategory, language } while the form is open
+    const [creatingTest, setCreatingTest] = useState(false)
+    const submitNewTest = async () => {
+        setCreatingTest(true)
+        try {
+            await createTestLabInterview(newTest)
+            setNewTest(null)
+            toast.success('Test interview ready - it is at the top of your list.')
+            setInterviews(await getMyInterviews())
+        } catch (err) { toast.error(err.message || 'Could not create the test interview.') }
+        finally { setCreatingTest(false) }
+    }
     const [testReport, setTestReport] = useState(null)
     const [loadingReportFor, setLoadingReportFor] = useState(null)
     // Internal test lab only: the evaluation HR would see for a test interview.
@@ -276,6 +291,11 @@ export default function CandidateRoomPage() {
                 </div>
 
                 <div className='flex items-center gap-2 sm:gap-3 shrink-0'>
+                    {isTestLab && (
+                        <Button size='sm' onClick={() => setNewTest({ title: '', roleCategory: 'SOFTWARE_ENGINEERING', language: 'en' })}>
+                            + New test interview
+                        </Button>
+                    )}
                     <div className='pr-2 sm:pr-3 sm:border-r border-line'>
                         <CandidateIdentity user={user} compact />
                     </div>
@@ -523,6 +543,27 @@ export default function CandidateRoomPage() {
                     </>
                 )}
             </main>
+
+            <Modal open={Boolean(newTest)} onClose={() => setNewTest(null)} title='New test interview'
+                footer={<div className='flex justify-end gap-2'><Button variant='secondary' size='sm' onClick={() => setNewTest(null)}>Cancel</Button><Button size='sm' disabled={creatingTest} onClick={submitNewTest}>{creatingTest ? 'Creating…' : 'Create'}</Button></div>}>
+                {newTest && (
+                    <div className='space-y-3'>
+                        <label className='block text-[12.5px] font-semibold text-ink'>Name (optional)
+                            <input value={newTest.title} maxLength={80} onChange={(e) => setNewTest({ ...newTest, title: e.target.value })} placeholder='e.g. Hindi noise check' className='mt-1 w-full h-10 px-3 rounded-lg border border-line bg-card text-[13.5px]' />
+                        </label>
+                        <label className='block text-[12.5px] font-semibold text-ink'>Role
+                            <select value={newTest.roleCategory} onChange={(e) => setNewTest({ ...newTest, roleCategory: e.target.value })} className='mt-1 w-full h-10 px-3 rounded-lg border border-line bg-card text-[13.5px]'>
+                                <option value='SOFTWARE_ENGINEERING'>Software Engineering</option><option value='DATA_ANALYTICS'>Data Analytics</option><option value='SALES_MARKETING'>Sales & Marketing</option><option value='HUMAN_RESOURCES'>Human Resources</option><option value='FINANCE'>Finance</option>
+                            </select>
+                        </label>
+                        <label className='block text-[12.5px] font-semibold text-ink'>Interview language
+                            <select value={newTest.language} onChange={(e) => setNewTest({ ...newTest, language: e.target.value })} className='mt-1 w-full h-10 px-3 rounded-lg border border-line bg-card text-[13.5px]'>
+                                <option value='en'>English</option><option value='hi'>Hindi</option><option value='hinglish'>Hinglish</option>
+                            </select>
+                        </label>
+                    </div>
+                )}
+            </Modal>
 
             <CandidateDetailModal open={Boolean(testReport)} onClose={() => setTestReport(null)} candidate={testReport} viewOnly />
 
