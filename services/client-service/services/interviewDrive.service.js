@@ -942,6 +942,28 @@ export const getTestLabReport = async (tenantId, email, driveId, roundNumber) =>
     }
 }
 
+/** Test lab only: a teammate creates a ready test interview for themselves from the candidate screen. */
+export const createTestLabInterview = async (tenantId, user, { title, roleCategory, language } = {}) => {
+    const org = await clientRepo.findById(tenantId).catch(() => null)
+    if (!org?.isTestLab) throw new ApiError(403, "FORBIDDEN", "Test interviews can only be created in the test lab.")
+    const email = String(user?.email || "").toLowerCase()
+    if (!email) throw new ApiError(403, "FORBIDDEN", "Candidate context is missing.")
+    const cleanTitle = String(title || "").trim().slice(0, 80) || `Test interview ${new Date().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+    const role = /^[A-Z_]{3,40}$/.test(String(roleCategory || "")) ? roleCategory : "SOFTWARE_ENGINEERING"
+    const lang = ["en", "hi", "hinglish"].includes(language) ? language : "en"
+    const period = { startDate: new Date(Date.now() - 86400000), expiryDate: new Date("2099-12-31T23:59:59.000Z") }
+    const candidate = {
+        id: `test-${crypto.randomBytes(6).toString("hex")}`, name: user.name || email.split("@")[0], email, status: "SCHEDULED", interviewSlot: new Date(Date.now() + 5 * 60 * 1000),
+        aiScore: 0, malpracticeFlags: 0, violations: [], preferredLanguage: lang, demoAlwaysLive: true,
+    }
+    const drive = await InterviewDrive.create({
+        tenantId, title: cleanTitle, roleCategory: role, department: "Engineering", experienceLevel: "1-3 yrs (Junior)", roundType: "Technical",
+        status: "ACTIVE", ...period,
+        rounds: [{ roundNumber: 1, title: "Round 1: Test", type: "Technical", status: "ACTIVE", ...period, candidates: [candidate] }],
+    })
+    return { driveId: String(drive._id), title: cleanTitle }
+}
+
 export const findOwnRosterEntry = async (tenantId, email, driveId, roundNumber) => {
     if (!tenantId || !email) throw new ApiError(403, "FORBIDDEN", "Candidate context is missing.")
     requireValidObjectId(driveId, "DRIVE_NOT_FOUND", "Interview drive not found.")
