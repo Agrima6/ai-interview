@@ -202,3 +202,12 @@
 @keyframes wl-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .wiq-landing .eco-mobile .eco-viz{margin-top:12px;padding-top:12px;gap:8px}.wiq-landing .eco-mobile .eco-viz .row{font-size:12.5px;gap:10px}.wiq-landing .eco-mobile .eco-viz .bar{height:7px}
 @media (max-width:860px){.wiq-landing .eco-chips{display:none}}
+
+/* separate the page links from the account actions */
+.wiq-landing .nv-links{gap:4px;margin-left:auto;margin-right:34px}
+.wiq-landing .nv-ats{margin-left:6px;margin-right:6px}
+.wiq-landing .nv-in{position:relative;margin-left:30px;margin-right:4px}
+.wiq-landing .nv-in::before{content:"";position:absolute;left:-18px;top:50%;height:26px;width:1px;transform:translateY(-50%);background:rgba(31,20,23,.18)}
+.wiq-landing .nv-cta{margin-left:6px}
+@media (max-width:1180px){.wiq-landing .nv-links{margin-right:12px}.wiq-landing .nv-in{margin-left:20px}.wiq-landing .nv-in::before{left:-12px}}
+@media (max-width:940px){.wiq-landing .nv-links{margin:0}}
