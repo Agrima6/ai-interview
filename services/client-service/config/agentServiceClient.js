@@ -90,6 +90,8 @@ export const agentServiceClient = {
         if (options.onlyHrQuestions) fields.only_hr_questions = "true"
         // What the interviewer says the interview is for: the name HR gave the drive.
         if (options.displayRole) fields.display_role = String(options.displayRole).slice(0, 80)
+        // The organization the interview is for: the interviewer names it in its one-line introduction.
+        if (options.companyName) fields.company_name = String(options.companyName).slice(0, 80)
         if (Array.isArray(options.allowedLanguages) && options.allowedLanguages.length > 0) fields.allowed_languages = options.allowedLanguages.join(",")
         if (options.allowLanguageSwitch === false) fields.allow_language_switch = "false"
         const defaultQuestions = [
