@@ -1,54 +1,64 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { IMG } from './landingAssets'
+import './landing-info.css'
 
-// The public site header, shared by the front page and the ATS Pro page. On the front page its links jump to sections of the
-// page; anywhere else they go back to the front page at that section.
+// The public site header, shared by the front page and the ATS Pro page: a floating glass bar with the logo and name large at the
+// top of the page, which tightens and turns white once the page is scrolled. On the front page its links jump to sections of the
+// page; anywhere else they go back to the front page at that section. ATS Pro sits right after Solutions.
 const LINKS = [['about', 'About'], ['product', 'Product'], ['how', 'How it works'], ['who', 'Solutions']]
 
 export default function LandingNav({ home = false }) {
     const [menuOpen, setMenuOpen] = useState(false)
+    const [scrolled, setScrolled] = useState(false)
     const { pathname, hash } = useLocation()
     const onAts = pathname.startsWith('/ats-pro')
     const href = (id) => (home ? `#${id}` : `/#${id}`)
 
     useEffect(() => { setMenuOpen(false) }, [pathname, hash])
+    useEffect(() => {
+        const on = () => setScrolled(window.scrollY > 24)
+        const t = setTimeout(on, 0)
+        window.addEventListener('scroll', on, { passive: true })
+        return () => { clearTimeout(t); window.removeEventListener('scroll', on) }
+    }, [])
 
-    const link = (id, label) => (home ? <a key={id} className="navlink" href={href(id)}>{label}</a> : <Link key={id} className="navlink" to={href(id)}>{label}</Link>)
+    const link = (id, label, onClick) => (home
+        ? <a key={id} className="nv-l" href={href(id)} onClick={onClick}>{label}</a>
+        : <Link key={id} className="nv-l" to={href(id)} onClick={onClick}>{label}</Link>)
+    const brand = (
+        <>
+            <img className="nv-logo" src={IMG.logo} alt="" />
+            <span className="nv-name"><b>WORKMATE <i>IQ</i></b><small>AI interview platform</small></span>
+        </>
+    )
 
     return (
-        <header style={{ position: 'sticky', top: 0, zIndex: 60, background: 'rgba(255,255,255,0.82)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderBottom: '1px solid #F3E8EB' }}>
-            <div className="prog" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, background: 'linear-gradient(90deg, #A3123A, #E94B6A, #FF9466)', transformOrigin: 'left', transform: 'scaleX(0)' }} />
-            <div className="pad" style={{ maxWidth: 1320, margin: '0 auto', padding: '12px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
-                {home
-                    ? <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: '#1F1417', minHeight: 44 }}><img src={IMG.logo} alt="" style={{ width: 38, height: 38, borderRadius: '50%' }} /><span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em' }}>WorkmateIQ</span></a>
-                    : <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: '#1F1417', minHeight: 44 }}><img src={IMG.logo} alt="" style={{ width: 38, height: 38, borderRadius: '50%' }} /><span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em' }}>WorkmateIQ</span></Link>}
+        <header className="nv">
+            <div className="nv-wrap">
+                <div className={`nv-bar${scrolled ? ' is-scrolled' : ''}`}>
+                    {home ? <a href="#top" className="nv-brand" aria-label="WorkmateIQ home">{brand}</a> : <Link to="/" className="nv-brand" aria-label="WorkmateIQ home">{brand}</Link>}
 
-                <nav className="navmid" aria-label="Main" style={{ display: 'flex', gap: 28, fontSize: 15, alignItems: 'center' }}>
-                    {link(LINKS[0][0], LINKS[0][1])}
-                    <Link to="/ats-pro" className={`atsbtn${onAts ? ' on' : ''}`} aria-current={onAts ? 'page' : undefined} style={{ textDecoration: 'none' }}><span>ATS Pro</span><span className="atsnew">New</span></Link>
-                    {LINKS.slice(1).map(([id, label]) => link(id, label))}
-                </nav>
+                    <nav className="nv-links" aria-label="Main">
+                        {LINKS.map(([id, label]) => link(id, label))}
+                        <Link to="/ats-pro" className={`nv-ats${onAts ? ' on' : ''}`} aria-current={onAts ? 'page' : undefined}><span>ATS Pro</span><span className="nv-new">New</span></Link>
+                        <Link to="/login" className="nv-in">Log in</Link>
+                        <Link to="/register" className="nv-cta"><span style={{ position: 'relative', zIndex: 1 }}>Join now</span><span className="arr" style={{ position: 'relative', zIndex: 1 }}>→</span></Link>
+                    </nav>
 
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <Link to="/login" className="hidesm" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 500, color: '#1F1417', padding: '11px 14px', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Log in</Link>
-                    <Link to="/register" className="btn gb hidesm" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 600, padding: '11px 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', borderRadius: 999 }}>
-                        Join now <span className="arr">→</span>
-                    </Link>
-                    <button type="button" className="mbtn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="wl-mobile-menu" onClick={() => setMenuOpen((o) => !o)}>
-                        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F1417" strokeWidth="2" strokeLinecap="round">{menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+                    <button type="button" className="nv-burger" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="wl-mobile-menu" onClick={() => setMenuOpen((o) => !o)}>
+                        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F1417" strokeWidth="2" strokeLinecap="round">{menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
                     </button>
                 </div>
+                {menuOpen && (
+                    <nav id="wl-mobile-menu" className="nv-panel" aria-label="Mobile">
+                        {LINKS.map(([id, label]) => link(id, label, () => setMenuOpen(false)))}
+                        <Link to="/ats-pro" className="nv-ats">ATS Pro <span className="nv-new">New</span></Link>
+                        <Link to="/login">Log in</Link>
+                        <Link to="/register" className="nv-cta">Join now →</Link>
+                    </nav>
+                )}
             </div>
-            {menuOpen && (
-                <nav id="wl-mobile-menu" className="mpanel" aria-label="Mobile">
-                    {home ? <a href="#about" onClick={() => setMenuOpen(false)}>About</a> : <Link to="/#about">About</Link>}
-                    <Link to="/ats-pro" className="mats">ATS Pro <span className="atsnew">New</span></Link>
-                    {LINKS.slice(1).map(([id, label]) => (home ? <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>{label}</a> : <Link key={id} to={`/#${id}`}>{label}</Link>))}
-                    <Link to="/login">Log in</Link>
-                    <Link to="/register">Join now</Link>
-                </nav>
-            )}
         </header>
     )
 }
